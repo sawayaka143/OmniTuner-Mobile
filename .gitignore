@@ -16,7 +16,6 @@ build/
 .kotlin/
 local.properties
 
-/tests/
 .artifacts/
 /.idea/misc.xml
 /.idea/artifacts/
