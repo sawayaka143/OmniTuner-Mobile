@@ -5,7 +5,7 @@ description: Branches, worktrees, stashes, merges and disk cleanup for OmniTuner
 
 # Git housekeeping
 
-The user works solo on `master`, often with several agent sessions (Claude, Antigravity) and Gemini in Android Studio touching the same checkout. Most mistakes here can't be undone, so this skill is about checking what is there before changing it.
+The user works solo on `master`, often with several Claude sessions and Gemini in Android Studio touching the same checkout. Most mistakes here can't be undone, so this skill is about checking what is there before changing it.
 
 ## Before any change: take stock
 
@@ -17,10 +17,10 @@ Report it in plain words (branch, uncommitted files grouped by feature, worktree
 
 ## Deleting worktrees, branches, stashes or files
 
-1. **Scope is exactly what the user named.** "Delete the worktrees" means this project's worktrees (`.claude/worktrees/`, or whatever `git worktree list` shows inside the repo). Anything outside `C:\Projects\OmniTuner-Android-ver` (Agrokz, the web app at `C:\Projects\OmniTuner`) is off limits until the user says so, even if it is the real cause of a full disk. Say what you found there and ask.
-2. For each candidate, gather: path, size, branch, uncommitted changes, commits not on `master`, and whether a session is using it (in the Claude desktop app: `mcp__ccd_session_mgmt__list_sessions`, look at each `cwd`; elsewhere, ask the user which sessions are open).
+1. **Scope is exactly what the user named.** "Delete the worktrees" means this project's `.claude/worktrees/`. Anything outside `C:\Projects\OmniTuner-Android-ver` (Agrokz, the web app at `C:\Projects\OmniTuner`) is off limits until the user says so, even if it is the real cause of a full disk. Say what you found there and ask.
+2. For each candidate, gather: path, size, branch, uncommitted changes, commits not on `master`, and whether a session is using it (`mcp__ccd_session_mgmt__list_sessions`, look at each `cwd`).
 3. Show that as a table and ask which to remove. Any worktree with a live session or uncommitted work is marked and kept by default. "No unsaved work" doesn't make deleting safe: the user may still be working in it.
-4. Remove only the approved ones. For worktrees created by the Claude desktop app prefer `mcp__ccd_host__clean_up_worktrees` / `discard_kept_worktree`. Otherwise run `./gradlew.bat --stop` first (a running daemon locks `build/` and `.gradle/`), then `git worktree remove <path>`.
+4. Remove only the approved ones. For app-created worktrees prefer `mcp__ccd_host__clean_up_worktrees` / `discard_kept_worktree`. Otherwise run `./gradlew.bat --stop` first (a running daemon locks `build/` and `.gradle/`), then `git worktree remove <path>`.
 5. If Windows stops a removal partway ("Invalid argument", path too long), the folder is half deleted and git has already unregistered it. Report that and ask before forcing it (`cmd /c rmdir /s /q "\\?\C:\…"`).
 
 For disk space, offer the cheap safe win first: `build/` and `.gradle/` inside worktrees can be regenerated. Source can't.
