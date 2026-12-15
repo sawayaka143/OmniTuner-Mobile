@@ -77,12 +77,10 @@ public struct OmniPalette: Sendable {
 
     public init(accentPreset: AccentColorPreset, isDark: Bool) {
         self.isDark = isDark
-        // `init(traitsFrom:)` is deprecated, but its replacement mutates main-actor-isolated
-        // properties, which this nonisolated init can't do under Swift 6.
-        let traits = UITraitCollection(traitsFrom: [
-            UITraitCollection(userInterfaceStyle: isDark ? .dark : .light),
-            UITraitCollection(userInterfaceLevel: .base),
-        ])
+        let traits = UITraitCollection { traits in
+            traits[UITraitUserInterfaceStyle.self] = isDark ? .dark : .light
+            traits[UITraitUserInterfaceLevel.self] = .base
+        }
         func resolve(_ color: UIColor) -> UIColor { color.resolvedColor(with: traits) }
 
         let accentUI = resolve(accentPreset.systemColor)
