@@ -5,7 +5,7 @@ import PackageDescription
 let package = Package(
     name: "OmniTunerCore",
     platforms: [
-        .iOS("27.0"),
+        .iOS("26.0"),
         .macOS(.v14),
     ],
     products: [

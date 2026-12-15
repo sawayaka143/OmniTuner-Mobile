@@ -1,0 +1,663 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		007FDEC7920DC3216DF769FE /* a5_mf_rr1.m4a in Resources */ = {isa = PBXBuildFile; fileRef = B2C7560BE95B276D34F66087 /* a5_mf_rr1.m4a */; };
+		00EAC4B832E8EC5CB8454173 /* InstrumentEditorSheets.swift in Sources */ = {isa = PBXBuildFile; fileRef = 76B0A10CCB6ED4D41BD4886A /* InstrumentEditorSheets.swift */; };
+		05044705642F083ED303E06B /* NativeSheets.swift in Sources */ = {isa = PBXBuildFile; fileRef = 64A7841A484BC065CA5CD785 /* NativeSheets.swift */; };
+		0634BF411101C5A29756E303 /* gb3_mf_rr1.m4a in Resources */ = {isa = PBXBuildFile; fileRef = 40866CF651CF408F7E7FCF49 /* gb3_mf_rr1.m4a */; };
+		0A03B2DD276BC7BB3128AF81 /* ChordFinderModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = D572852186C9371E3AB848CD /* ChordFinderModel.swift */; };
+		0A33E1A7077CA275B18B592E /* e2_mf_rr1.m4a in Resources */ = {isa = PBXBuildFile; fileRef = E34275268EA22896E2AAEEF3 /* e2_mf_rr1.m4a */; };
+		10B7B19DB75E49FA8BD98978 /* AppSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 40D47FA634B322C3C120201F /* AppSettings.swift */; };
+		243D7F2CB742925BDD85DB50 /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = 46AB84CB23DEF38A4C3F5ACE /* Localizable.xcstrings */; };
+		29AEEB343132A426BDF44F72 /* c3_mf_rr1.m4a in Resources */ = {isa = PBXBuildFile; fileRef = 52EEC491A4ECA3F0D0221B55 /* c3_mf_rr1.m4a */; };
+		29BA143836FFD2661CBC11D1 /* a4_mf_rr1.m4a in Resources */ = {isa = PBXBuildFile; fileRef = CEA8DE77CF854ECFC7AC3D2E /* a4_mf_rr1.m4a */; };
+		29F14330844B40158692E363 /* InstrumentLibrary.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3446A8639991D4641C8940A0 /* InstrumentLibrary.swift */; };
+		2A7A1854D5A525EE3CAE16F6 /* ScalesModelView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C8C8752EEC55F49887C9E4B7 /* ScalesModelView.swift */; };
+		2A7DEE46AB9E21FA7B6DFA87 /* gb5_mf_rr1.m4a in Resources */ = {isa = PBXBuildFile; fileRef = 3A01D38752E9A6953E739F55 /* gb5_mf_rr1.m4a */; };
+		2DCAFF4A8D0EDB7381A375BA /* c6_mf_rr1.m4a in Resources */ = {isa = PBXBuildFile; fileRef = 79EF70E41DF8481BB5542441 /* c6_mf_rr1.m4a */; };
+		2FE63F829BC0E58C4E930236 /* NoteAudio.swift in Sources */ = {isa = PBXBuildFile; fileRef = 404860598D213CAF76D5ABA6 /* NoteAudio.swift */; };
+		31D059534B86E6051895BAD3 /* c4_mf_rr1.m4a in Resources */ = {isa = PBXBuildFile; fileRef = 2F51D05428345980A174C6C4 /* c4_mf_rr1.m4a */; };
+		4184CEAFF580F7417EE6BA7E /* NeedleMeterView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B55367DC8CDCE63F2C05A806 /* NeedleMeterView.swift */; };
+		451EC28FE82208142D951439 /* MetronomeModelView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D1332F8E4F27B20A69784CA2 /* MetronomeModelView.swift */; };
+		5816F2D02F0271AA88CE639B /* InfoPlist.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = 20E473B5EFC77A1F1C0BE8CC /* InfoPlist.xcstrings */; };
+		59C718D736C913FC8E97E405 /* SettingsPageBackground.swift in Sources */ = {isa = PBXBuildFile; fileRef = F50A7CF06FFC0CF5866E2834 /* SettingsPageBackground.swift */; };
+		5BF9232082687D3E3C77FCA7 /* AppContainer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A59117A2475DCB197A1E0A3 /* AppContainer.swift */; };
+		5D18E32A2E8510743258CBAF /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = C8B38BA559A48E108C47AA7E /* Assets.xcassets */; };
+		5D32215BA51C56FE385A17E5 /* MetronomeScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3528C17A06ACD2B8BCE211CE /* MetronomeScreen.swift */; };
+		62F8798B3B6A518FC9196215 /* eb3_mf_rr1.m4a in Resources */ = {isa = PBXBuildFile; fileRef = 471E1DA931975CD90DCDD67B /* eb3_mf_rr1.m4a */; };
+		649DA3878269B1C6DB5400EF /* LicensesView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 80B815E5940515F4233076C4 /* LicensesView.swift */; };
+		6D0412C46F8E1F53E0A6659B /* PanelPrimitives.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7C9CD3584D5AE63EF549096 /* PanelPrimitives.swift */; };
+		6F43CDBCD5B9429520932427 /* ScalesScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = C443E95E38754D7631E0008D /* ScalesScreen.swift */; };
+		70FC1B71542D4AD41F75FBFC /* OmniTunerApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 20EC6A2DAFBB8C35AF6CA283 /* OmniTunerApp.swift */; };
+		764F95F8A1D28BB804D7B2BE /* eb5_mf_rr1.m4a in Resources */ = {isa = PBXBuildFile; fileRef = 9F60CB1CC93FE24F770910A6 /* eb5_mf_rr1.m4a */; };
+		79968BA8E253556F832ADD4E /* NeckDiagramView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 149354A064B4BBCC47CC0ED6 /* NeckDiagramView.swift */; };
+		7A0B19E3C6C537093C030015 /* OmniTunerCore in Frameworks */ = {isa = PBXBuildFile; productRef = 17FD2BA5AB4A90FF0A4CF595 /* OmniTunerCore */; };
+		8ED581BE8F8E90DE0DE4FF67 /* ReferencePitchView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0ACAB471AD26C7FF0D4CF4AD /* ReferencePitchView.swift */; };
+		91EC6CB57E8941237B6C5A2B /* gb4_mf_rr1.m4a in Resources */ = {isa = PBXBuildFile; fileRef = 8B0BD9B9DE2959599B8BCA1C /* gb4_mf_rr1.m4a */; };
+		A0C65C0681037A90EAC1E4F5 /* gb2_mf_rr1.m4a in Resources */ = {isa = PBXBuildFile; fileRef = CB2B4ADF0949C627E87A9D6C /* gb2_mf_rr1.m4a */; };
+		A998DDD1CB8E8EC2F9A5624C /* PitchCapture.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9333450E64C6F332192A25C6 /* PitchCapture.swift */; };
+		ACA54CFCF950F0EAFAC17969 /* ChordFinderScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = DF5F238488601FCB5549C973 /* ChordFinderScreen.swift */; };
+		B6C50F26BC0367F7BC2B79EF /* TunerModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 723537A8F585576FD00D04ED /* TunerModel.swift */; };
+		B90732C23A4FE89561AE6935 /* LibraryTuningSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8DEE61C65CD7853988F020C7 /* LibraryTuningSheet.swift */; };
+		B9706554298E3F7BEFF96740 /* BpmWheel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 38EF615763F344453909AEA6 /* BpmWheel.swift */; };
+		BC02E8124B9B3D19AD6CDAB6 /* c5_mf_rr1.m4a in Resources */ = {isa = PBXBuildFile; fileRef = BCA4F14E8CA3382647BBBC61 /* c5_mf_rr1.m4a */; };
+		C3CB8972161559E423FACB1A /* SettingsScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = FB78629D8D2B24433F0EF863 /* SettingsScreen.swift */; };
+		CF5AC4F175B507CBDDC9DF81 /* eb4_mf_rr1.m4a in Resources */ = {isa = PBXBuildFile; fileRef = 49D2E1070365F4AB6EE609BD /* eb4_mf_rr1.m4a */; };
+		CFF214E4D2DFC211AE86EBE7 /* FretboardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 67FC5EE766C4D7F19EEF24E3 /* FretboardView.swift */; };
+		D2F4CAD4D110C8AE32A9100A /* a2_mf_rr1.m4a in Resources */ = {isa = PBXBuildFile; fileRef = 1022AB245447B920EC40ED73 /* a2_mf_rr1.m4a */; };
+		D4961803B7C7D8F7BBFCBDBE /* OmniTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 78DEB8E972075490918423BD /* OmniTheme.swift */; };
+		D49CD0021E5EB0688E165582 /* MetronomeAudioEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7EEA4D0967786B242326F5F /* MetronomeAudioEngine.swift */; };
+		ED852604DAC04063A925A3EA /* db2_mf_rr1.m4a in Resources */ = {isa = PBXBuildFile; fileRef = 60339B7C2A494E42EB34B912 /* db2_mf_rr1.m4a */; };
+		F35FD2DFC0F6F1598ED085D4 /* d6_mf_rr1.m4a in Resources */ = {isa = PBXBuildFile; fileRef = 6984ED52848A20D4A21BE941 /* d6_mf_rr1.m4a */; };
+		F77301A340E2ED77C2EDEF29 /* TuneLock.swift in Sources */ = {isa = PBXBuildFile; fileRef = 66DCE33F8403BED8518FB119 /* TuneLock.swift */; };
+		F9EB0BB8722DF8EA63661AD8 /* AudioSessionCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9E2A4335917296DBAA832D60 /* AudioSessionCoordinator.swift */; };
+		FA1543512D0EC81162E69F53 /* a3_mf_rr1.m4a in Resources */ = {isa = PBXBuildFile; fileRef = D8F788E55010F210D49FD6A3 /* a3_mf_rr1.m4a */; };
+		FD91619230CB939B9C75BC02 /* TunerScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2C6FA8D67625A19BFCB85C0C /* TunerScreen.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		0A59117A2475DCB197A1E0A3 /* AppContainer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppContainer.swift; sourceTree = "<group>"; };
+		0ACAB471AD26C7FF0D4CF4AD /* ReferencePitchView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReferencePitchView.swift; sourceTree = "<group>"; };
+		1022AB245447B920EC40ED73 /* a2_mf_rr1.m4a */ = {isa = PBXFileReference; path = a2_mf_rr1.m4a; sourceTree = "<group>"; };
+		149354A064B4BBCC47CC0ED6 /* NeckDiagramView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NeckDiagramView.swift; sourceTree = "<group>"; };
+		20E473B5EFC77A1F1C0BE8CC /* InfoPlist.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = InfoPlist.xcstrings; sourceTree = "<group>"; };
+		20EC6A2DAFBB8C35AF6CA283 /* OmniTunerApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OmniTunerApp.swift; sourceTree = "<group>"; };
+		2C6FA8D67625A19BFCB85C0C /* TunerScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TunerScreen.swift; sourceTree = "<group>"; };
+		2F51D05428345980A174C6C4 /* c4_mf_rr1.m4a */ = {isa = PBXFileReference; path = c4_mf_rr1.m4a; sourceTree = "<group>"; };
+		3446A8639991D4641C8940A0 /* InstrumentLibrary.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InstrumentLibrary.swift; sourceTree = "<group>"; };
+		3528C17A06ACD2B8BCE211CE /* MetronomeScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MetronomeScreen.swift; sourceTree = "<group>"; };
+		38EF615763F344453909AEA6 /* BpmWheel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BpmWheel.swift; sourceTree = "<group>"; };
+		3A01D38752E9A6953E739F55 /* gb5_mf_rr1.m4a */ = {isa = PBXFileReference; path = gb5_mf_rr1.m4a; sourceTree = "<group>"; };
+		404860598D213CAF76D5ABA6 /* NoteAudio.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NoteAudio.swift; sourceTree = "<group>"; };
+		40866CF651CF408F7E7FCF49 /* gb3_mf_rr1.m4a */ = {isa = PBXFileReference; path = gb3_mf_rr1.m4a; sourceTree = "<group>"; };
+		40D47FA634B322C3C120201F /* AppSettings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppSettings.swift; sourceTree = "<group>"; };
+		46AB84CB23DEF38A4C3F5ACE /* Localizable.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = Localizable.xcstrings; sourceTree = "<group>"; };
+		471E1DA931975CD90DCDD67B /* eb3_mf_rr1.m4a */ = {isa = PBXFileReference; path = eb3_mf_rr1.m4a; sourceTree = "<group>"; };
+		48A30CBD45B3E4D6B42BEDCF /* OmniTuner.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = OmniTuner.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		49D2E1070365F4AB6EE609BD /* eb4_mf_rr1.m4a */ = {isa = PBXFileReference; path = eb4_mf_rr1.m4a; sourceTree = "<group>"; };
+		52EEC491A4ECA3F0D0221B55 /* c3_mf_rr1.m4a */ = {isa = PBXFileReference; path = c3_mf_rr1.m4a; sourceTree = "<group>"; };
+		52EEF0CA8EF5465AD882C74C /* OmniTunerCore */ = {isa = PBXFileReference; lastKnownFileType = folder; name = OmniTunerCore; path = Packages/OmniTunerCore; sourceTree = SOURCE_ROOT; };
+		60339B7C2A494E42EB34B912 /* db2_mf_rr1.m4a */ = {isa = PBXFileReference; path = db2_mf_rr1.m4a; sourceTree = "<group>"; };
+		64A7841A484BC065CA5CD785 /* NativeSheets.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NativeSheets.swift; sourceTree = "<group>"; };
+		66DCE33F8403BED8518FB119 /* TuneLock.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TuneLock.swift; sourceTree = "<group>"; };
+		67FC5EE766C4D7F19EEF24E3 /* FretboardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FretboardView.swift; sourceTree = "<group>"; };
+		6984ED52848A20D4A21BE941 /* d6_mf_rr1.m4a */ = {isa = PBXFileReference; path = d6_mf_rr1.m4a; sourceTree = "<group>"; };
+		723537A8F585576FD00D04ED /* TunerModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TunerModel.swift; sourceTree = "<group>"; };
+		76B0A10CCB6ED4D41BD4886A /* InstrumentEditorSheets.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InstrumentEditorSheets.swift; sourceTree = "<group>"; };
+		78DEB8E972075490918423BD /* OmniTheme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OmniTheme.swift; sourceTree = "<group>"; };
+		79EF70E41DF8481BB5542441 /* c6_mf_rr1.m4a */ = {isa = PBXFileReference; path = c6_mf_rr1.m4a; sourceTree = "<group>"; };
+		80B815E5940515F4233076C4 /* LicensesView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LicensesView.swift; sourceTree = "<group>"; };
+		8B0BD9B9DE2959599B8BCA1C /* gb4_mf_rr1.m4a */ = {isa = PBXFileReference; path = gb4_mf_rr1.m4a; sourceTree = "<group>"; };
+		8DEE61C65CD7853988F020C7 /* LibraryTuningSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LibraryTuningSheet.swift; sourceTree = "<group>"; };
+		9333450E64C6F332192A25C6 /* PitchCapture.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PitchCapture.swift; sourceTree = "<group>"; };
+		9E2A4335917296DBAA832D60 /* AudioSessionCoordinator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AudioSessionCoordinator.swift; sourceTree = "<group>"; };
+		9F60CB1CC93FE24F770910A6 /* eb5_mf_rr1.m4a */ = {isa = PBXFileReference; path = eb5_mf_rr1.m4a; sourceTree = "<group>"; };
+		A7C9CD3584D5AE63EF549096 /* PanelPrimitives.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PanelPrimitives.swift; sourceTree = "<group>"; };
+		A7EEA4D0967786B242326F5F /* MetronomeAudioEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MetronomeAudioEngine.swift; sourceTree = "<group>"; };
+		B2C7560BE95B276D34F66087 /* a5_mf_rr1.m4a */ = {isa = PBXFileReference; path = a5_mf_rr1.m4a; sourceTree = "<group>"; };
+		B55367DC8CDCE63F2C05A806 /* NeedleMeterView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NeedleMeterView.swift; sourceTree = "<group>"; };
+		BCA4F14E8CA3382647BBBC61 /* c5_mf_rr1.m4a */ = {isa = PBXFileReference; path = c5_mf_rr1.m4a; sourceTree = "<group>"; };
+		C443E95E38754D7631E0008D /* ScalesScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScalesScreen.swift; sourceTree = "<group>"; };
+		C8B38BA559A48E108C47AA7E /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		C8C8752EEC55F49887C9E4B7 /* ScalesModelView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScalesModelView.swift; sourceTree = "<group>"; };
+		CB2B4ADF0949C627E87A9D6C /* gb2_mf_rr1.m4a */ = {isa = PBXFileReference; path = gb2_mf_rr1.m4a; sourceTree = "<group>"; };
+		CEA8DE77CF854ECFC7AC3D2E /* a4_mf_rr1.m4a */ = {isa = PBXFileReference; path = a4_mf_rr1.m4a; sourceTree = "<group>"; };
+		D1332F8E4F27B20A69784CA2 /* MetronomeModelView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MetronomeModelView.swift; sourceTree = "<group>"; };
+		D572852186C9371E3AB848CD /* ChordFinderModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChordFinderModel.swift; sourceTree = "<group>"; };
+		D8F788E55010F210D49FD6A3 /* a3_mf_rr1.m4a */ = {isa = PBXFileReference; path = a3_mf_rr1.m4a; sourceTree = "<group>"; };
+		DF5F238488601FCB5549C973 /* ChordFinderScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChordFinderScreen.swift; sourceTree = "<group>"; };
+		E34275268EA22896E2AAEEF3 /* e2_mf_rr1.m4a */ = {isa = PBXFileReference; path = e2_mf_rr1.m4a; sourceTree = "<group>"; };
+		F50A7CF06FFC0CF5866E2834 /* SettingsPageBackground.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsPageBackground.swift; sourceTree = "<group>"; };
+		FB78629D8D2B24433F0EF863 /* SettingsScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsScreen.swift; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		1029D9F04A2B644DDBAA7E9D /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				7A0B19E3C6C537093C030015 /* OmniTunerCore in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		37CEF88D88B9C03C47348195 /* Data */ = {
+			isa = PBXGroup;
+			children = (
+				0A59117A2475DCB197A1E0A3 /* AppContainer.swift */,
+				40D47FA634B322C3C120201F /* AppSettings.swift */,
+				3446A8639991D4641C8940A0 /* InstrumentLibrary.swift */,
+			);
+			path = Data;
+			sourceTree = "<group>";
+		};
+		3BB6B8F2D393D04E0036FBA6 /* Common */ = {
+			isa = PBXGroup;
+			children = (
+				67FC5EE766C4D7F19EEF24E3 /* FretboardView.swift */,
+				8DEE61C65CD7853988F020C7 /* LibraryTuningSheet.swift */,
+				64A7841A484BC065CA5CD785 /* NativeSheets.swift */,
+				A7C9CD3584D5AE63EF549096 /* PanelPrimitives.swift */,
+			);
+			path = Common;
+			sourceTree = "<group>";
+		};
+		433F9ECA518D821418867EA5 /* OmniTunerApp */ = {
+			isa = PBXGroup;
+			children = (
+				20EC6A2DAFBB8C35AF6CA283 /* OmniTunerApp.swift */,
+				648CA30AD55C5E8CC6163145 /* Audio */,
+				37CEF88D88B9C03C47348195 /* Data */,
+				73B33691C4FDA92DF4452DD9 /* Resources */,
+				DAB37A30901DED4EBB491D0A /* Theme */,
+				DA0C5D5D19326DF1F14B0912 /* UI */,
+			);
+			name = OmniTunerApp;
+			path = Sources/OmniTunerApp;
+			sourceTree = "<group>";
+		};
+		633834AADDC0AFEFF8187A23 /* Metronome */ = {
+			isa = PBXGroup;
+			children = (
+				38EF615763F344453909AEA6 /* BpmWheel.swift */,
+				D1332F8E4F27B20A69784CA2 /* MetronomeModelView.swift */,
+				3528C17A06ACD2B8BCE211CE /* MetronomeScreen.swift */,
+			);
+			path = Metronome;
+			sourceTree = "<group>";
+		};
+		648CA30AD55C5E8CC6163145 /* Audio */ = {
+			isa = PBXGroup;
+			children = (
+				9E2A4335917296DBAA832D60 /* AudioSessionCoordinator.swift */,
+				A7EEA4D0967786B242326F5F /* MetronomeAudioEngine.swift */,
+				404860598D213CAF76D5ABA6 /* NoteAudio.swift */,
+				9333450E64C6F332192A25C6 /* PitchCapture.swift */,
+			);
+			path = Audio;
+			sourceTree = "<group>";
+		};
+		6CD82F1752C866F0768B8E5A /* Packages */ = {
+			isa = PBXGroup;
+			children = (
+				52EEF0CA8EF5465AD882C74C /* OmniTunerCore */,
+			);
+			path = Packages;
+			sourceTree = "<group>";
+		};
+		73B33691C4FDA92DF4452DD9 /* Resources */ = {
+			isa = PBXGroup;
+			children = (
+				C8B38BA559A48E108C47AA7E /* Assets.xcassets */,
+				BD304E92C6AE61C7787DCB21 /* Audio */,
+				B534AACA1E373F8660DDC8F4 /* Localization */,
+			);
+			path = Resources;
+			sourceTree = "<group>";
+		};
+		79CC1D574C2680260808A100 /* Chords */ = {
+			isa = PBXGroup;
+			children = (
+				D572852186C9371E3AB848CD /* ChordFinderModel.swift */,
+				DF5F238488601FCB5549C973 /* ChordFinderScreen.swift */,
+				149354A064B4BBCC47CC0ED6 /* NeckDiagramView.swift */,
+			);
+			path = Chords;
+			sourceTree = "<group>";
+		};
+		9717031CA19EB4971EB912B3 /* Settings */ = {
+			isa = PBXGroup;
+			children = (
+				80B815E5940515F4233076C4 /* LicensesView.swift */,
+				0ACAB471AD26C7FF0D4CF4AD /* ReferencePitchView.swift */,
+				F50A7CF06FFC0CF5866E2834 /* SettingsPageBackground.swift */,
+				FB78629D8D2B24433F0EF863 /* SettingsScreen.swift */,
+			);
+			path = Settings;
+			sourceTree = "<group>";
+		};
+		A8C1884A5288A7805B3E70CF /* Tuner */ = {
+			isa = PBXGroup;
+			children = (
+				76B0A10CCB6ED4D41BD4886A /* InstrumentEditorSheets.swift */,
+				B55367DC8CDCE63F2C05A806 /* NeedleMeterView.swift */,
+				66DCE33F8403BED8518FB119 /* TuneLock.swift */,
+				723537A8F585576FD00D04ED /* TunerModel.swift */,
+				2C6FA8D67625A19BFCB85C0C /* TunerScreen.swift */,
+			);
+			path = Tuner;
+			sourceTree = "<group>";
+		};
+		AC37E5226718E51469D75B75 /* Scales */ = {
+			isa = PBXGroup;
+			children = (
+				C8C8752EEC55F49887C9E4B7 /* ScalesModelView.swift */,
+				C443E95E38754D7631E0008D /* ScalesScreen.swift */,
+			);
+			path = Scales;
+			sourceTree = "<group>";
+		};
+		B534AACA1E373F8660DDC8F4 /* Localization */ = {
+			isa = PBXGroup;
+			children = (
+				20E473B5EFC77A1F1C0BE8CC /* InfoPlist.xcstrings */,
+				46AB84CB23DEF38A4C3F5ACE /* Localizable.xcstrings */,
+			);
+			path = Localization;
+			sourceTree = "<group>";
+		};
+		BD304E92C6AE61C7787DCB21 /* Audio */ = {
+			isa = PBXGroup;
+			children = (
+				1022AB245447B920EC40ED73 /* a2_mf_rr1.m4a */,
+				D8F788E55010F210D49FD6A3 /* a3_mf_rr1.m4a */,
+				CEA8DE77CF854ECFC7AC3D2E /* a4_mf_rr1.m4a */,
+				B2C7560BE95B276D34F66087 /* a5_mf_rr1.m4a */,
+				52EEC491A4ECA3F0D0221B55 /* c3_mf_rr1.m4a */,
+				2F51D05428345980A174C6C4 /* c4_mf_rr1.m4a */,
+				BCA4F14E8CA3382647BBBC61 /* c5_mf_rr1.m4a */,
+				79EF70E41DF8481BB5542441 /* c6_mf_rr1.m4a */,
+				6984ED52848A20D4A21BE941 /* d6_mf_rr1.m4a */,
+				60339B7C2A494E42EB34B912 /* db2_mf_rr1.m4a */,
+				E34275268EA22896E2AAEEF3 /* e2_mf_rr1.m4a */,
+				471E1DA931975CD90DCDD67B /* eb3_mf_rr1.m4a */,
+				49D2E1070365F4AB6EE609BD /* eb4_mf_rr1.m4a */,
+				9F60CB1CC93FE24F770910A6 /* eb5_mf_rr1.m4a */,
+				CB2B4ADF0949C627E87A9D6C /* gb2_mf_rr1.m4a */,
+				40866CF651CF408F7E7FCF49 /* gb3_mf_rr1.m4a */,
+				8B0BD9B9DE2959599B8BCA1C /* gb4_mf_rr1.m4a */,
+				3A01D38752E9A6953E739F55 /* gb5_mf_rr1.m4a */,
+			);
+			path = Audio;
+			sourceTree = "<group>";
+		};
+		D1145DCC423FC4B3FF67BEEE = {
+			isa = PBXGroup;
+			children = (
+				433F9ECA518D821418867EA5 /* OmniTunerApp */,
+				6CD82F1752C866F0768B8E5A /* Packages */,
+				D7D8490E3AB4FECE60A35035 /* Products */,
+			);
+			indentWidth = 4;
+			sourceTree = "<group>";
+			tabWidth = 4;
+			usesTabs = 0;
+		};
+		D7D8490E3AB4FECE60A35035 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				48A30CBD45B3E4D6B42BEDCF /* OmniTuner.app */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		DA0C5D5D19326DF1F14B0912 /* UI */ = {
+			isa = PBXGroup;
+			children = (
+				79CC1D574C2680260808A100 /* Chords */,
+				3BB6B8F2D393D04E0036FBA6 /* Common */,
+				633834AADDC0AFEFF8187A23 /* Metronome */,
+				AC37E5226718E51469D75B75 /* Scales */,
+				9717031CA19EB4971EB912B3 /* Settings */,
+				A8C1884A5288A7805B3E70CF /* Tuner */,
+			);
+			path = UI;
+			sourceTree = "<group>";
+		};
+		DAB37A30901DED4EBB491D0A /* Theme */ = {
+			isa = PBXGroup;
+			children = (
+				78DEB8E972075490918423BD /* OmniTheme.swift */,
+			);
+			path = Theme;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		2073F94ADBEC80A404D80134 /* OmniTuner */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = B49E301E6C5B20120F23F292 /* Build configuration list for PBXNativeTarget "OmniTuner" */;
+			buildPhases = (
+				7B36155101E5420494A267CB /* Sources */,
+				484F2A9976BCD9C47CFD343A /* Resources */,
+				1029D9F04A2B644DDBAA7E9D /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = OmniTuner;
+			packageProductDependencies = (
+				17FD2BA5AB4A90FF0A4CF595 /* OmniTunerCore */,
+			);
+			productName = OmniTuner;
+			productReference = 48A30CBD45B3E4D6B42BEDCF /* OmniTuner.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		A30FFB9828774AF3D9C5C6FC /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 1600;
+				TargetAttributes = {
+				};
+			};
+			buildConfigurationList = ED7CD4CCC1CD824DE5AA2275 /* Build configuration list for PBXProject "OmniTuner" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				Base,
+				en,
+				ru,
+			);
+			mainGroup = D1145DCC423FC4B3FF67BEEE;
+			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				885B4F271B43148FFF348DB7 /* XCLocalSwiftPackageReference "Packages/OmniTunerCore" */,
+			);
+			preferredProjectObjectVersion = 77;
+			productRefGroup = D7D8490E3AB4FECE60A35035 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				2073F94ADBEC80A404D80134 /* OmniTuner */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		484F2A9976BCD9C47CFD343A /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				5D18E32A2E8510743258CBAF /* Assets.xcassets in Resources */,
+				5816F2D02F0271AA88CE639B /* InfoPlist.xcstrings in Resources */,
+				243D7F2CB742925BDD85DB50 /* Localizable.xcstrings in Resources */,
+				D2F4CAD4D110C8AE32A9100A /* a2_mf_rr1.m4a in Resources */,
+				FA1543512D0EC81162E69F53 /* a3_mf_rr1.m4a in Resources */,
+				29BA143836FFD2661CBC11D1 /* a4_mf_rr1.m4a in Resources */,
+				007FDEC7920DC3216DF769FE /* a5_mf_rr1.m4a in Resources */,
+				29AEEB343132A426BDF44F72 /* c3_mf_rr1.m4a in Resources */,
+				31D059534B86E6051895BAD3 /* c4_mf_rr1.m4a in Resources */,
+				BC02E8124B9B3D19AD6CDAB6 /* c5_mf_rr1.m4a in Resources */,
+				2DCAFF4A8D0EDB7381A375BA /* c6_mf_rr1.m4a in Resources */,
+				F35FD2DFC0F6F1598ED085D4 /* d6_mf_rr1.m4a in Resources */,
+				ED852604DAC04063A925A3EA /* db2_mf_rr1.m4a in Resources */,
+				0A33E1A7077CA275B18B592E /* e2_mf_rr1.m4a in Resources */,
+				62F8798B3B6A518FC9196215 /* eb3_mf_rr1.m4a in Resources */,
+				CF5AC4F175B507CBDDC9DF81 /* eb4_mf_rr1.m4a in Resources */,
+				764F95F8A1D28BB804D7B2BE /* eb5_mf_rr1.m4a in Resources */,
+				A0C65C0681037A90EAC1E4F5 /* gb2_mf_rr1.m4a in Resources */,
+				0634BF411101C5A29756E303 /* gb3_mf_rr1.m4a in Resources */,
+				91EC6CB57E8941237B6C5A2B /* gb4_mf_rr1.m4a in Resources */,
+				2A7DEE46AB9E21FA7B6DFA87 /* gb5_mf_rr1.m4a in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		7B36155101E5420494A267CB /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				5BF9232082687D3E3C77FCA7 /* AppContainer.swift in Sources */,
+				10B7B19DB75E49FA8BD98978 /* AppSettings.swift in Sources */,
+				F9EB0BB8722DF8EA63661AD8 /* AudioSessionCoordinator.swift in Sources */,
+				B9706554298E3F7BEFF96740 /* BpmWheel.swift in Sources */,
+				0A03B2DD276BC7BB3128AF81 /* ChordFinderModel.swift in Sources */,
+				ACA54CFCF950F0EAFAC17969 /* ChordFinderScreen.swift in Sources */,
+				CFF214E4D2DFC211AE86EBE7 /* FretboardView.swift in Sources */,
+				00EAC4B832E8EC5CB8454173 /* InstrumentEditorSheets.swift in Sources */,
+				29F14330844B40158692E363 /* InstrumentLibrary.swift in Sources */,
+				B90732C23A4FE89561AE6935 /* LibraryTuningSheet.swift in Sources */,
+				649DA3878269B1C6DB5400EF /* LicensesView.swift in Sources */,
+				D49CD0021E5EB0688E165582 /* MetronomeAudioEngine.swift in Sources */,
+				451EC28FE82208142D951439 /* MetronomeModelView.swift in Sources */,
+				5D32215BA51C56FE385A17E5 /* MetronomeScreen.swift in Sources */,
+				05044705642F083ED303E06B /* NativeSheets.swift in Sources */,
+				79968BA8E253556F832ADD4E /* NeckDiagramView.swift in Sources */,
+				4184CEAFF580F7417EE6BA7E /* NeedleMeterView.swift in Sources */,
+				2FE63F829BC0E58C4E930236 /* NoteAudio.swift in Sources */,
+				D4961803B7C7D8F7BBFCBDBE /* OmniTheme.swift in Sources */,
+				70FC1B71542D4AD41F75FBFC /* OmniTunerApp.swift in Sources */,
+				6D0412C46F8E1F53E0A6659B /* PanelPrimitives.swift in Sources */,
+				A998DDD1CB8E8EC2F9A5624C /* PitchCapture.swift in Sources */,
+				8ED581BE8F8E90DE0DE4FF67 /* ReferencePitchView.swift in Sources */,
+				2A7A1854D5A525EE3CAE16F6 /* ScalesModelView.swift in Sources */,
+				6F43CDBCD5B9429520932427 /* ScalesScreen.swift in Sources */,
+				59C718D736C913FC8E97E405 /* SettingsPageBackground.swift in Sources */,
+				C3CB8972161559E423FACB1A /* SettingsScreen.swift in Sources */,
+				F77301A340E2ED77C2EDEF29 /* TuneLock.swift in Sources */,
+				B6C50F26BC0367F7BC2B79EF /* TunerModel.swift in Sources */,
+				FD91619230CB939B9C75BC02 /* TunerScreen.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin XCBuildConfiguration section */
+		49082A286D906904EE897952 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_LANGUAGE = en;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = Support/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.omnituner.ios;
+				PRODUCT_NAME = OmniTuner;
+				SDKROOT = iphoneos;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		827EDE9CEFC0B4993D5619F7 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"DEBUG=1",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		97DFBC22226EFB0A202A81E1 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+		DCC744176AD20F0844A3E1FB /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				CURRENT_PROJECT_VERSION = 1;
+				DEAD_CODE_STRIPPING = YES;
+				DEVELOPMENT_LANGUAGE = en;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = Support/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.omnituner.ios;
+				PRODUCT_NAME = OmniTuner;
+				SDKROOT = iphoneos;
+				STRIP_INSTALLED_PRODUCT = YES;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		B49E301E6C5B20120F23F292 /* Build configuration list for PBXNativeTarget "OmniTuner" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				49082A286D906904EE897952 /* Debug */,
+				DCC744176AD20F0844A3E1FB /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		ED7CD4CCC1CD824DE5AA2275 /* Build configuration list for PBXProject "OmniTuner" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				827EDE9CEFC0B4993D5619F7 /* Debug */,
+				97DFBC22226EFB0A202A81E1 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+/* End XCConfigurationList section */
+
+/* Begin XCLocalSwiftPackageReference section */
+		885B4F271B43148FFF348DB7 /* XCLocalSwiftPackageReference "Packages/OmniTunerCore" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = Packages/OmniTunerCore;
+		};
+/* End XCLocalSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		17FD2BA5AB4A90FF0A4CF595 /* OmniTunerCore */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = OmniTunerCore;
+		};
+/* End XCSwiftPackageProductDependency section */
+	};
+	rootObject = A30FFB9828774AF3D9C5C6FC /* Project object */;
+}

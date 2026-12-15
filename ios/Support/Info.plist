@@ -13,6 +13,8 @@
     <string>OmniTuner</string>
     <key>NSMicrophoneUsageDescription</key>
     <string>OmniTuner uses the microphone to listen to your instrument and measure pitch in real time.</string>
+    <key>UILaunchScreen</key>
+    <dict/>
     <key>UIApplicationSceneManifest</key>
     <dict>
         <key>UIApplicationSupportsMultipleScenes</key>

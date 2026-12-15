@@ -46,7 +46,7 @@ public struct SettingsScreen: View {
                             Text(mode.label).tag(mode)
                         }
                     } label: {
-                        Text("Theme", bundle: .module)
+                        Text("Theme")
                     }
                     .pickerStyle(.menu)
 
@@ -67,7 +67,7 @@ public struct SettingsScreen: View {
                                     .tag(preset)
                                 }
                             } label: {
-                                Text("Accent color", bundle: .module)
+                                Text("Accent color")
                             }
                             .pickerStyle(.inline)
                         } label: {
@@ -82,7 +82,7 @@ public struct SettingsScreen: View {
                             .foregroundStyle(Color.secondary)
                         }
                     } label: {
-                        Text("Accent color", bundle: .module)
+                        Text("Accent color")
                     }
 
                     // Per-app language lives in iOS Settings -> OmniTuner -> Language.
@@ -93,7 +93,7 @@ public struct SettingsScreen: View {
                     } label: {
                         HStack {
                             // Color.*, not the hierarchical .primary: inside a Button that resolves to the tint.
-                            Text("Language", bundle: .module)
+                            Text("Language")
                                 .foregroundStyle(Color.primary)
                             Spacer()
                             Text(currentLanguageName)
@@ -110,9 +110,9 @@ public struct SettingsScreen: View {
                         ReferencePitchView(container: container)
                     } label: {
                         LabeledContent {
-                            Text("\(container.tuner.value.referencePitch) Hz", bundle: .module)
+                            Text("\(container.tuner.value.referencePitch) Hz")
                         } label: {
-                            Text("Reference pitch", bundle: .module)
+                            Text("Reference pitch")
                         }
                     }
 
@@ -121,8 +121,8 @@ public struct SettingsScreen: View {
                         set: { next in container.tuner.update { $0.proAccuracy = next } }
                     )) {
                         VStack(alignment: .leading, spacing: 2) {
-                            Text("Pro accuracy", bundle: .module)
-                            Text("Show offset in cents instead of semitones", bundle: .module)
+                            Text("Pro accuracy")
+                            Text("Show offset in cents instead of semitones")
                                 .font(.caption)
                                 .foregroundStyle(.secondary)
                         }
@@ -134,21 +134,21 @@ public struct SettingsScreen: View {
                         get: { container.tuner.value.inTuneFeedback },
                         set: { next in container.tuner.update { $0.inTuneFeedback = next } }
                     )) {
-                        Text("Show in-tune feedback", bundle: .module)
+                        Text("Show in-tune feedback")
                     }
 
                     Toggle(isOn: Binding(
                         get: { container.tuner.value.chime },
                         set: { next in container.tuner.update { $0.chime = next } }
                     )) {
-                        Text("Play chime", bundle: .module)
+                        Text("Play chime")
                     }
 
                     Toggle(isOn: Binding(
                         get: { container.tuner.value.haptics },
                         set: { next in container.tuner.update { $0.haptics = next } }
                     )) {
-                        Text("Vibrate", bundle: .module)
+                        Text("Vibrate")
                     }
                 }
 
@@ -156,12 +156,12 @@ public struct SettingsScreen: View {
                     LabeledContent {
                         Text("1.0 (iOS)")
                     } label: {
-                        Text("Version", bundle: .module)
+                        Text("Version")
                     }
 
                     Link(destination: Self.privacyPolicyURL) {
                         HStack {
-                            Text("Privacy policy", bundle: .module)
+                            Text("Privacy policy")
                                 .foregroundStyle(Color.primary)
                             Spacer()
                             Image(systemName: "arrow.up.right")
@@ -173,14 +173,14 @@ public struct SettingsScreen: View {
                     NavigationLink {
                         LicensesView()
                     } label: {
-                        Text("Open-source licenses", bundle: .module)
+                        Text("Open-source licenses")
                     }
                 }
               }
               .settingsRows()
             }
             .settingsPageBackground()
-            .navigationTitle(Text("Settings", bundle: .module))
+            .navigationTitle(Text("Settings"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {

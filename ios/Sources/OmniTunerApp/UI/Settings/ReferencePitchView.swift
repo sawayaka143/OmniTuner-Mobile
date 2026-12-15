@@ -18,17 +18,17 @@ public struct ReferencePitchView: View {
                     set: { next in container.tuner.update { $0.referencePitch = next } }
                 )) {
                     ForEach(referencePitchRange, id: \.self) { value in
-                        Text("\(value) Hz", bundle: .module)
+                        Text("\(value) Hz")
                             .font(.title3.monospacedDigit())
                             .tag(value)
                     }
                 } label: {
-                    Text("Frequency", bundle: .module)
+                    Text("Frequency")
                 }
                 .pickerStyle(.wheel)
                 .frame(height: 180)
             } footer: {
-                Text("Standard concert pitch is 440 Hz.", bundle: .module)
+                Text("Standard concert pitch is 440 Hz.")
             }
 
             if hz != defaultReferencePitch {
@@ -36,7 +36,7 @@ public struct ReferencePitchView: View {
                     Button {
                         container.tuner.update { $0.referencePitch = defaultReferencePitch }
                     } label: {
-                        Text("Reset to 440 Hz", bundle: .module)
+                        Text("Reset to 440 Hz")
                     }
                     .frame(maxWidth: .infinity, alignment: .center)
                     .foregroundStyle(palette.accent)
@@ -46,7 +46,7 @@ public struct ReferencePitchView: View {
           .settingsRows()
         }
         .settingsPageBackground()
-        .navigationTitle(Text("Reference pitch", bundle: .module))
+        .navigationTitle(Text("Reference pitch"))
         .navigationBarTitleDisplayMode(.inline)
     }
 }

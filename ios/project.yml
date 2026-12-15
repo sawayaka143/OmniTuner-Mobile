@@ -1,0 +1,53 @@
+name: OmniTuner
+options:
+  bundleIdPrefix: com.omnituner
+  deploymentTarget:
+    iOS: "26.0"
+  developmentLanguage: en
+  indentWidth: 4
+  tabWidth: 4
+  usesTabs: false
+
+packages:
+  OmniTunerCore:
+    path: Packages/OmniTunerCore
+
+targets:
+  OmniTuner:
+    type: application
+    platform: iOS
+    sources:
+      - path: Sources/OmniTunerApp
+    dependencies:
+      - package: OmniTunerCore
+    settings:
+      base:
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        CURRENT_PROJECT_VERSION: "1"
+        DEVELOPMENT_LANGUAGE: en
+        ENABLE_USER_SCRIPT_SANDBOXING: YES
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_FILE: Support/Info.plist
+        LOCALIZATION_PREFERS_STRING_CATALOGS: YES
+        MARKETING_VERSION: "1.0"
+        PRODUCT_BUNDLE_IDENTIFIER: com.omnituner.ios
+        PRODUCT_NAME: OmniTuner
+        SWIFT_EMIT_LOC_STRINGS: YES
+        SWIFT_VERSION: "6.0"
+        TARGETED_DEVICE_FAMILY: "1,2"
+      configs:
+        Release:
+          DEAD_CODE_STRIPPING: YES
+          STRIP_INSTALLED_PRODUCT: YES
+          SWIFT_COMPILATION_MODE: wholemodule
+          SWIFT_OPTIMIZATION_LEVEL: -O
+
+schemes:
+  OmniTuner:
+    build:
+      targets:
+        OmniTuner: all
+    run:
+      config: Debug
+    archive:
+      config: Release

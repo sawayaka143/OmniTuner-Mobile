@@ -6,9 +6,9 @@ public enum ThemeMode: String, CaseIterable, Codable, Sendable, Identifiable {
     public var id: String { rawValue }
     public var label: String {
         switch self {
-        case .system: String(localized: "System", bundle: .module)
-        case .light: String(localized: "Light", bundle: .module)
-        case .dark: String(localized: "Dark", bundle: .module)
+        case .system: String(localized: "System")
+        case .light: String(localized: "Light")
+        case .dark: String(localized: "Dark")
         }
     }
     public var colorScheme: ColorScheme? {
@@ -25,14 +25,14 @@ public enum AccentColorPreset: String, CaseIterable, Codable, Sendable, Identifi
     public var id: String { rawValue }
     public var label: String {
         switch self {
-        case .blue: String(localized: "Blue", bundle: .module)
-        case .cyan: String(localized: "Cyan", bundle: .module)
-        case .green: String(localized: "Green", bundle: .module)
-        case .lime: String(localized: "Lime", bundle: .module)
-        case .yellow: String(localized: "Yellow", bundle: .module)
-        case .orange: String(localized: "Orange", bundle: .module)
-        case .pink: String(localized: "Pink", bundle: .module)
-        case .black: String(localized: "Black", bundle: .module)
+        case .blue: String(localized: "Blue")
+        case .cyan: String(localized: "Cyan")
+        case .green: String(localized: "Green")
+        case .lime: String(localized: "Lime")
+        case .yellow: String(localized: "Yellow")
+        case .orange: String(localized: "Orange")
+        case .pink: String(localized: "Pink")
+        case .black: String(localized: "Black")
         }
     }
 

@@ -31,7 +31,7 @@ public struct LicensesView: View {
                     }
                 }
             } header: {
-                Text("Libraries", bundle: .module)
+                Text("Libraries")
             }
 
             Section {
@@ -46,14 +46,14 @@ public struct LicensesView: View {
                     }
                 }
             } header: {
-                Text("License", bundle: .module)
+                Text("License")
             }
           }
           .settingsRows()
         }
         .listStyle(.insetGrouped)
         .settingsPageBackground()
-        .navigationTitle(Text("Open-source licenses", bundle: .module))
+        .navigationTitle(Text("Open-source licenses"))
         .navigationBarTitleDisplayMode(.inline)
     }
 }
