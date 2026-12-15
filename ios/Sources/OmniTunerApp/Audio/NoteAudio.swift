@@ -4,6 +4,11 @@ import OmniTunerCore
 
 @MainActor
 public final class NoteAudio {
+    private struct DecodedSample {
+        let sampleRate: Double
+        let samples: [Float]
+    }
+
     private static let outputSampleRate: Double = 48000.0
     private static let sampleDurationSeconds: Double = 1.6
     private static let synthDurationSeconds: Double = 0.55
@@ -13,7 +18,7 @@ public final class NoteAudio {
     private var players: [AVAudioPlayerNode] = []
     private var nextVoice = 0
     private let outputFormat = AVAudioFormat(standardFormatWithSampleRate: outputSampleRate, channels: 1)!
-    private var decodedCache: [String: ParsedWav] = [:]
+    private var decodedCache: [String: DecodedSample] = [:]
 
     public init() {}
 
@@ -37,20 +42,20 @@ public final class NoteAudio {
 
     private func renderGuitarSample(midi: Int, durationSeconds: Double) -> [Float]? {
         guard let sample = nearestGuitarSample(midi: midi),
-              let wav = loadWav(file: sample.file),
-              wav.samples.count > 1 else {
+              let decoded = loadSample(file: sample.file),
+              decoded.samples.count > 1 else {
             return nil
         }
 
         let rate = guitarSamplePlaybackRate(midi: midi, rootMidi: sample.rootMidi)
-        let sourceRate = Double(wav.sampleRate)
+        let sourceRate = decoded.sampleRate
         let step = (sourceRate * rate) / Self.outputSampleRate
         let maxOutFrames = Int(durationSeconds * Self.outputSampleRate)
-        let availableOutFrames = Int(Double(wav.samples.count - 1) / step)
+        let availableOutFrames = Int(Double(decoded.samples.count - 1) / step)
         let outCount = max(1, min(maxOutFrames, availableOutFrames))
 
         var out = [Float](repeating: 0.0, count: outCount)
-        let src = wav.samples
+        let src = decoded.samples
         for i in 0..<outCount {
             let srcPos = Double(i) * step
             let idx = Int(srcPos)
@@ -72,19 +77,32 @@ public final class NoteAudio {
         return out
     }
 
-    private func loadWav(file: String) -> ParsedWav? {
+    private func loadSample(file: String) -> DecodedSample? {
         if let cached = decodedCache[file] { return cached }
         let stem = (file as NSString).deletingPathExtension
         let ext = (file as NSString).pathExtension
-        guard let url = Bundle.module.url(forResource: stem, withExtension: ext)
-            ?? Bundle.module.url(forResource: stem, withExtension: ext, subdirectory: "Resources/Audio")
-            ?? Bundle.module.url(forResource: stem, withExtension: ext, subdirectory: "Audio"),
-              let data = try? Data(contentsOf: url),
-              let parsed = try? WavParser.parse(data) else {
+        guard let url = Bundle.main.url(forResource: stem, withExtension: "m4a")
+            ?? Bundle.main.url(forResource: stem, withExtension: ext),
+              let audioFile = try? AVAudioFile(forReading: url) else {
             return nil
         }
-        decodedCache[file] = parsed
-        return parsed
+        let format = audioFile.processingFormat
+        let frameCapacity = AVAudioFrameCount(audioFile.length)
+        guard frameCapacity > 0,
+              let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: frameCapacity) else {
+            return nil
+        }
+        do {
+            try audioFile.read(into: buffer)
+        } catch {
+            return nil
+        }
+        let count = Int(buffer.frameLength)
+        guard count > 0, let channel = buffer.floatChannelData?[0] else { return nil }
+        let samples = Array(UnsafeBufferPointer(start: channel, count: count))
+        let decoded = DecodedSample(sampleRate: format.sampleRate, samples: samples)
+        decodedCache[file] = decoded
+        return decoded
     }
 
     private func ensureEngine() -> Bool {
