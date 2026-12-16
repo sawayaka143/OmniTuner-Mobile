@@ -635,7 +635,8 @@ public func tokenizeProgression(_ raw: String) -> [String] {
 
     func flush() {
         let token = current.trimmingCharacters(in: .whitespacesAndNewlines)
-        if !token.isEmpty && token != "/" {
+        // A lone "/" or dash is punctuation between chords ("C - G - Am"), not a chord.
+        if !token.isEmpty && !["/", "-", "–", "—"].contains(token) {
             tokens.append(token)
         }
         current = ""

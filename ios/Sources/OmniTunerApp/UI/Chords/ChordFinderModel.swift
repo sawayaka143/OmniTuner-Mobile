@@ -259,7 +259,7 @@ public final class ChordFinderModel {
             if case .ok(let chord) = $0 { return chord }
             return nil
         }
-        let key = chords.isEmpty ? nil : detectKey(chords, tuningFlats: tuning.flats)
+        let key = chords.isEmpty ? nil : detectKey(chords, tuningFlats: tuning.flats ? true : nil)
         var entries: [ChordEntry] = []
         for (idx, (token, parse)) in zip(tokens, parses).enumerated() {
             if Task.isCancelled { break }

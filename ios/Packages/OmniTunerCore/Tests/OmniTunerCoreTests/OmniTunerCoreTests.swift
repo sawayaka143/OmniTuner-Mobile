@@ -487,6 +487,24 @@ struct OmniTunerCoreTests {
         scheduler.stop()
     }
 
+    @Test func progressionDashesAreNotChords() {
+        #expect(tokenizeProgression("C - G - Am - F") == ["C", "G", "Am", "F"])
+        #expect(tokenizeProgression("C -> G -> Am") == ["C", "G", "Am"])
+    }
+
+    @Test func minorDegreeWithMajorSeventhKeepsMinorThird() {
+        #expect(degreeToChordSymbol("imaj7", tonicPc: 9) == "AmMaj7")
+        #expect(degreeToChordSymbol("Imaj7", tonicPc: 0) == "Cmaj7")
+    }
+
+    @Test func everyProgressionPresetDegreeResolves() {
+        for preset in progressionPresets {
+            for degree in preset.degrees {
+                #expect(degreeToChordSymbol(degree, tonicPc: 0) != nil, "\(preset.id): \(degree)")
+            }
+        }
+    }
+
     /// Runs the scheduler in 10 ms steps and returns the click times it hands out.
     private func runScheduler(
         _ scheduler: MetronomeScheduler,

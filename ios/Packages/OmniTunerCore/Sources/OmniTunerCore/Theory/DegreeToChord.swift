@@ -56,7 +56,10 @@ public func degreeToChordSymbol(_ degree: String, tonicPc: Int, useFlats: Boolea
         suffixLower == "+" ||
         suffixLower == "aug"
     let quality: String
-    if !parsed.suffix.isEmpty {
+    if parsed.isMinorCore && suffixLower.hasPrefix("maj") {
+        // "imaj7" is a minor triad with a major seventh: AmMaj7, not Amaj7.
+        quality = "mM" + parsed.suffix.dropFirst()
+    } else if !parsed.suffix.isEmpty {
         quality = (parsed.isMinorCore && !suffixAlreadyHasQuality) ? "m\(parsed.suffix)" : parsed.suffix
     } else {
         quality = parsed.isMinorCore ? "m" : ""

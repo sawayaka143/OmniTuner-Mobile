@@ -79,7 +79,7 @@ public let progressionPresets: [ProgressionPreset] = [
     ProgressionPreset(id: "indie-iv-i-iii-vi", name: "Indie - IV-I-iii-vi", degrees: ["IV", "I", "iii", "vi"], tonality: "major"),
     ProgressionPreset(id: "indie-i-vi-ii-iv", name: "Indie - I-vi-ii-IV", degrees: ["I", "vi", "ii", "IV"], tonality: "major"),
     ProgressionPreset(id: "indie-i-biii-iv-bvii", name: "Indie - I-bIII-IV-bVII", degrees: ["I", "bIII", "IV", "bVII"], tonality: "major"),
-    ProgressionPreset(id: "dreamy-i-majvii-iv-i", name: "Dreamy - I-majVII-IV-I", degrees: ["I", "maj7", "IV", "I"], tonality: "major"),
+    ProgressionPreset(id: "dreamy-i-majvii-iv-i", name: "Dreamy - I-Imaj7-IV-I", degrees: ["I", "Imaj7", "IV", "I"], tonality: "major"),
     ProgressionPreset(id: "dreamy-i-vi-iii-iv2", name: "Dreamy - I-vi-iii-IV", degrees: ["I", "vi", "iii", "IV"], tonality: "major"),
     ProgressionPreset(id: "dreamy-iv-i-vi-v", name: "Dreamy - IV-I-vi-V", degrees: ["IV", "I", "vi", "V"], tonality: "major"),
     ProgressionPreset(id: "dreamy-i-iv-ii-v", name: "Dreamy - I-IV-ii-V", degrees: ["I", "IV", "ii", "V"], tonality: "major"),
