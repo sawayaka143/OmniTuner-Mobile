@@ -37,7 +37,6 @@ public enum AccentColorPreset: String, CaseIterable, Codable, Sendable, Identifi
     }
 
     /// Apple's system color for the preset ("Lime" is `systemMint`, the nearest system color;
-    /// "Pink" uses OmniTuner's `#FC48B3` because `systemPink` reads as red;
     /// "Black" is the primary label color: black in light, white in dark).
     fileprivate var systemColor: UIColor {
         switch self {
@@ -47,7 +46,7 @@ public enum AccentColorPreset: String, CaseIterable, Codable, Sendable, Identifi
         case .lime: .systemMint
         case .yellow: .systemYellow
         case .orange: .systemOrange
-        case .pink: UIColor(red: 0xFC / 255.0, green: 0x48 / 255.0, blue: 0xB3 / 255.0, alpha: 1.0)
+        case .pink: .systemPink
         case .black: .label
         }
     }
@@ -65,9 +64,11 @@ public struct OmniPalette: Sendable {
     public let boardGrey: Color
     public let groupedPage: Color
     public let groupedCard: Color
+    public let controlFill: Color
     public let ink: Color
     public let mutedLabel: Color
     public let hairline: Color
+    public let subtleSeparator: Color
 
     // Semantic & Chords status colors
     public let goodGreen: Color
@@ -89,12 +90,14 @@ public struct OmniPalette: Sendable {
 
         self.paper = Color(uiColor: resolve(.systemBackground))
         self.boardGrey = Color(uiColor: resolve(.secondarySystemBackground))
-        self.groupedPage = isDark ? Color(hex: 0x000000) : Color(hex: 0xF2F2F6)
-        self.groupedCard = isDark ? Color(hex: 0x1C1C1E) : Color(hex: 0xFFFFFE)
+        self.groupedPage = Color(uiColor: resolve(.systemGroupedBackground))
+        self.groupedCard = Color(uiColor: resolve(.secondarySystemGroupedBackground))
+        self.controlFill = Color(uiColor: resolve(.tertiarySystemFill))
         self.ink = Color(uiColor: resolve(.label))
         self.mutedLabel = Color(uiColor: resolve(.secondaryLabel))
         // Opaque variant: the hairline is also used as a fill (fret dots), where the translucent one would fade.
         self.hairline = Color(uiColor: resolve(.opaqueSeparator))
+        self.subtleSeparator = Color(uiColor: resolve(.separator))
 
         self.goodGreen = Color(uiColor: resolve(.systemGreen))
         self.offPitchRed = Color(uiColor: resolve(.systemRed))
@@ -141,7 +144,7 @@ public extension Color {
 }
 
 private struct OmniPaletteKey: EnvironmentKey {
-    static let defaultValue = OmniPalette(accentPreset: .pink, isDark: false)
+    static let defaultValue = OmniPalette(accentPreset: .blue, isDark: false)
 }
 
 public extension EnvironmentValues {

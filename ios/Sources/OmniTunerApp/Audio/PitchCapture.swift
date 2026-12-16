@@ -34,6 +34,86 @@ private final class SpscFloatRing: @unchecked Sendable {
         writeIndex.store(0, ordering: .relaxed)
     }
 
+    func writeInterleavedMonoMix(from source: UnsafePointer<Float>, frames: Int, channels: Int) {
+        guard frames > 0, channels > 0 else { return }
+        if channels == 1 {
+            write(from: source, count: frames, stride: 1)
+            return
+        }
+        let read = readIndex.load(ordering: .acquiring)
+        let write = writeIndex.load(ordering: .relaxed)
+        let available = Self.capacity - (write &- read)
+        let toWrite = min(frames, available)
+        guard toWrite > 0 else { return }
+
+        let scale = 1.0 / sqrt(Float(channels))
+        let start = write & Self.mask
+        let firstPart = min(toWrite, Self.capacity - start)
+        for i in 0..<firstPart {
+            let base = i * channels
+            var sum: Float = 0
+            for ch in 0..<channels {
+                sum += source[base + ch]
+            }
+            buffer[start + i] = sum * scale
+        }
+        let secondPart = toWrite - firstPart
+        for i in 0..<secondPart {
+            let base = (firstPart + i) * channels
+            var sum: Float = 0
+            for ch in 0..<channels {
+                sum += source[base + ch]
+            }
+            buffer[i] = sum * scale
+        }
+        writeIndex.store(write &+ toWrite, ordering: .releasing)
+    }
+
+    func writePlanarMonoMix(buffers: UnsafeMutableAudioBufferListPointer, frames: Int) {
+        let channels = buffers.count
+        guard frames > 0, channels > 0 else { return }
+        if channels == 1 {
+            guard let first = buffers.first, let mData = first.mData else { return }
+            let cap = Int(first.mDataByteSize) / MemoryLayout<Float>.stride
+            write(from: mData.assumingMemoryBound(to: Float.self), count: min(frames, cap), stride: 1)
+            return
+        }
+
+        var sampleCount = frames
+        for buf in buffers {
+            guard buf.mData != nil else { return }
+            sampleCount = min(sampleCount, Int(buf.mDataByteSize) / MemoryLayout<Float>.stride)
+        }
+        guard sampleCount > 0 else { return }
+
+        let read = readIndex.load(ordering: .acquiring)
+        let write = writeIndex.load(ordering: .relaxed)
+        let available = Self.capacity - (write &- read)
+        let toWrite = min(sampleCount, available)
+        guard toWrite > 0 else { return }
+
+        let scale = 1.0 / sqrt(Float(channels))
+        let start = write & Self.mask
+        let firstPart = min(toWrite, Self.capacity - start)
+        for i in 0..<firstPart {
+            var sum: Float = 0
+            for buf in buffers {
+                sum += buf.mData!.assumingMemoryBound(to: Float.self)[i]
+            }
+            buffer[start + i] = sum * scale
+        }
+        let secondPart = toWrite - firstPart
+        for i in 0..<secondPart {
+            let srcIdx = firstPart + i
+            var sum: Float = 0
+            for buf in buffers {
+                sum += buf.mData!.assumingMemoryBound(to: Float.self)[srcIdx]
+            }
+            buffer[i] = sum * scale
+        }
+        writeIndex.store(write &+ toWrite, ordering: .releasing)
+    }
+
     func write(from source: UnsafePointer<Float>, count: Int, stride: Int = 1) {
         guard count > 0 else { return }
         let read = readIndex.load(ordering: .acquiring)
@@ -88,14 +168,7 @@ private final class SpscFloatRing: @unchecked Sendable {
 }
 
 public final class PitchCapture: @unchecked Sendable {
-    private static let windowSize = 8192
     private static let chunkCapacity = 4096
-    private static let analysisIntervalS: TimeInterval = 0.040
-    private static let minHopSamples = 512
-    private static let highpassQA = 0.5412
-    private static let highpassQB = 1.3066
-    private static let lowpassHz = 1800.0
-    private static let lowpassQ = 0.7
 
     private let lock = NSLock()
     private let sessionQueue = DispatchQueue(label: "com.omnituner.pitchcapture.session", qos: .userInitiated)
@@ -112,27 +185,18 @@ public final class PitchCapture: @unchecked Sendable {
     private var startGeneration: UInt64 = 0
     private var storedOnFrame: (@Sendable (PitchFrame) -> Void)?
     private var lastSessionConfigureUptime: TimeInterval = 0
+    private var suppressUntilUptime: TimeInterval = 0
     private var sessionObservers: [NSObjectProtocol] = []
     private var engineConfigObserver: NSObjectProtocol?
 
     // Accessed strictly on `analysisQueue`
     private let engine = PitchEngine()
-    private let highpassA = BiquadFilter()
-    private let highpassB = BiquadFilter()
-    private let lowpass = BiquadFilter()
-    private var appliedLowest: Double?
-    private var appliedSampleRate: Double = 48000.0
-    private var analysisSampleRate: Double = 48000.0
-    private var analysisHopSamples: Int = 1920
+    private let frontEnd = PitchFrontEnd()
+    private var rawCapture: RawInputCapture?
+    private var wasSuppressedOnAnalysis = false
     private var activeAnalysisGeneration: UInt64 = 0
     private var onFrameHandler: (@Sendable (PitchFrame) -> Void)?
-    private var analysisRing = [Float](repeating: 0.0, count: windowSize)
-    private var analysisRingWrite = 0
-    private var analysisRingFilled = 0
-    private var samplesSinceAnalysis = 0
     private var analysisChunk = [Float](repeating: 0.0, count: chunkCapacity)
-    private var analysisFiltered = [Float](repeating: 0.0, count: chunkCapacity)
-    private var analysisWindow = [Float](repeating: 0.0, count: windowSize)
 
     public init() {
         let source = DispatchSource.makeUserDataAddSource(queue: analysisQueue)
@@ -163,6 +227,14 @@ public final class PitchCapture: @unchecked Sendable {
     public func setLowestFrequency(_ hz: Double?) {
         lock.withLock {
             lowestFrequency = hz
+        }
+    }
+
+    public func suppressFor(seconds: TimeInterval) {
+        guard seconds > 0 else { return }
+        let deadline = ProcessInfo.processInfo.systemUptime + seconds
+        lock.withLock {
+            suppressUntilUptime = max(suppressUntilUptime, deadline)
         }
     }
 
@@ -204,8 +276,9 @@ public final class PitchCapture: @unchecked Sendable {
             self.engine.stop()
         }
         if let activeEngine = teardown.0 {
-            sessionQueue.async {
+            sessionQueue.async { [weak self] in
                 Self.teardownEngine(activeEngine, sinkNode: teardown.1)
+                self?.deactivateSessionIfStopped()
             }
         }
     }
@@ -241,7 +314,14 @@ public final class PitchCapture: @unchecked Sendable {
         }
         if let activeEngine = teardown.0 {
             Self.teardownEngine(activeEngine, sinkNode: teardown.1)
+            deactivateSessionIfStopped()
         }
+    }
+
+    private func deactivateSessionIfStopped() {
+        let shouldDeactivate = lock.withLock { !desiredRunning && !running }
+        guard shouldDeactivate else { return }
+        try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
     }
 
     private func startOnSessionQueue(
@@ -277,8 +357,8 @@ public final class PitchCapture: @unchecked Sendable {
         }
 
         let sampleRate = format.sampleRate
-        let hopSamples = max(Self.minHopSamples, Int((sampleRate * Self.analysisIntervalS).rounded()))
-        let channelStride = format.isInterleaved ? Int(format.channelCount) : 1
+        let isInterleaved = format.isInterleaved
+        let channelCount = Int(format.channelCount)
         let currentLowest = lock.withLock { lowestFrequency }
 
         let preparedAnalysis = analysisQueue.sync { () -> Bool in
@@ -290,24 +370,21 @@ public final class PitchCapture: @unchecked Sendable {
             ring.reset()
             activeAnalysisGeneration = generation
             onFrameHandler = onFrame
-            analysisSampleRate = sampleRate
-            analysisHopSamples = hopSamples
-            appliedSampleRate = sampleRate
-            appliedLowest = currentLowest
-            applyFiltersOnAnalysisQueue(sampleRate: sampleRate, lowest: currentLowest)
-            highpassA.reset()
-            highpassB.reset()
-            lowpass.reset()
-            analysisRing.withUnsafeMutableBufferPointer { $0.initialize(repeating: 0.0) }
-            analysisRingWrite = 0
-            analysisRingFilled = 0
-            samplesSinceAnalysis = 0
+            frontEnd.configure(sampleRate: sampleRate, lowestFrequency: currentLowest)
+            rawCapture = RawInputCapture.fromEnvironment(sampleRate: sampleRate)
+            frontEnd.reset()
+            wasSuppressedOnAnalysis = false
             engine.start()
             return true
         }
         guard preparedAnalysis else { return nil }
 
-        let sink = Self.makeSinkNode(ring: ring, stride: channelStride, wakeSource: wakeSource)
+        let sink = Self.makeSinkNode(
+            ring: ring,
+            isInterleaved: isInterleaved,
+            channelCount: channelCount,
+            wakeSource: wakeSource
+        )
         avEngine.attach(sink)
         avEngine.connect(inputNode, to: sink, format: nil)
         avEngine.prepare()
@@ -385,19 +462,28 @@ public final class PitchCapture: @unchecked Sendable {
     // never injects a MainActor isolation check onto CoreAudio's real-time render thread.
     private nonisolated static func makeSinkNode(
         ring: SpscFloatRing,
-        stride: Int,
+        isInterleaved: Bool,
+        channelCount: Int,
         wakeSource: DispatchSourceUserDataAdd
     ) -> AVAudioSinkNode {
         AVAudioSinkNode { _, frameCount, audioBufferList in
             let count = Int(frameCount)
             guard count > 0 else { return noErr }
             let abl = UnsafeMutableAudioBufferListPointer(UnsafeMutablePointer(mutating: audioBufferList))
-            guard let first = abl.first, let mData = first.mData else { return noErr }
-            let floatCapacity = Int(first.mDataByteSize) / MemoryLayout<Float>.stride
-            let availableFrames = stride > 1 ? floatCapacity / stride : floatCapacity
-            let sampleCount = min(count, availableFrames)
-            guard sampleCount > 0 else { return noErr }
-            ring.write(from: mData.assumingMemoryBound(to: Float.self), count: sampleCount, stride: stride)
+            if isInterleaved {
+                guard let first = abl.first, let mData = first.mData else { return noErr }
+                let channels = max(1, channelCount)
+                let floatCapacity = Int(first.mDataByteSize) / MemoryLayout<Float>.stride
+                let sampleCount = min(count, floatCapacity / channels)
+                guard sampleCount > 0 else { return noErr }
+                ring.writeInterleavedMonoMix(
+                    from: mData.assumingMemoryBound(to: Float.self),
+                    frames: sampleCount,
+                    channels: channels
+                )
+            } else {
+                ring.writePlanarMonoMix(buffers: abl, frames: count)
+            }
             wakeSource.add(data: 1)
             return noErr
         }
@@ -412,16 +498,9 @@ public final class PitchCapture: @unchecked Sendable {
 
     // MARK: - Analysis Queue
 
-    private func applyFiltersOnAnalysisQueue(sampleRate: Double, lowest: Double?) {
-        let cutoff = PitchDetector.highpassHzFor(lowestHz: lowest)
-        highpassA.setHighpassLinear(sampleRate: sampleRate, frequency: cutoff, q: Self.highpassQA)
-        highpassB.setHighpassLinear(sampleRate: sampleRate, frequency: cutoff, q: Self.highpassQB)
-        lowpass.setLowpassLinear(sampleRate: sampleRate, frequency: Self.lowpassHz, q: Self.lowpassQ)
-    }
-
     private func drainAndAnalyse() {
-        let snapshot: (isRunning: Bool, generation: UInt64, lowest: Double?) = lock.withLock {
-            (running && desiredRunning, startGeneration, lowestFrequency)
+        let snapshot: (isRunning: Bool, generation: UInt64, lowest: Double?, suppressUntil: TimeInterval) = lock.withLock {
+            (running && desiredRunning, startGeneration, lowestFrequency, suppressUntilUptime)
         }
         guard snapshot.isRunning,
               snapshot.generation == activeAnalysisGeneration,
@@ -429,60 +508,39 @@ public final class PitchCapture: @unchecked Sendable {
             return
         }
 
-        if snapshot.lowest != appliedLowest || analysisSampleRate != appliedSampleRate {
-            appliedLowest = snapshot.lowest
-            appliedSampleRate = analysisSampleRate
-            applyFiltersOnAnalysisQueue(sampleRate: analysisSampleRate, lowest: snapshot.lowest)
+        // While our own chime or reference note plays, drop the input so the tuner doesn't hear
+        // it, but keep the engine: the string is still ringing, and a restart would wait for a
+        // fresh pluck before showing it again. The screen keeps the last frame meanwhile.
+        if ProcessInfo.processInfo.systemUptime < snapshot.suppressUntil {
+            while ring.drain(into: &analysisChunk, maxCount: Self.chunkCapacity) > 0 {}
+            if !wasSuppressedOnAnalysis {
+                wasSuppressedOnAnalysis = true
+                frontEnd.reset()
+            }
+            return
+        }
+        wasSuppressedOnAnalysis = false
+
+        if snapshot.lowest != frontEnd.lowestFrequency {
+            frontEnd.configure(sampleRate: frontEnd.sampleRate, lowestFrequency: snapshot.lowest)
         }
 
         while true {
             let readCount = ring.drain(into: &analysisChunk, maxCount: Self.chunkCapacity)
             if readCount <= 0 { break }
-
-            highpassA.process(analysisChunk, output: &analysisFiltered, count: readCount)
-            highpassB.process(analysisFiltered, output: &analysisChunk, count: readCount)
-            lowpass.process(analysisChunk, output: &analysisFiltered, count: readCount)
-
-            let firstPart = min(readCount, Self.windowSize - analysisRingWrite)
-            analysisRing.withUnsafeMutableBufferPointer { dst in
-                guard let dstBase = dst.baseAddress else { return }
-                analysisFiltered.withUnsafeBufferPointer { src in
-                    guard let srcBase = src.baseAddress else { return }
-                    (dstBase + analysisRingWrite).update(from: srcBase, count: firstPart)
-                    let secondPart = readCount - firstPart
-                    if secondPart > 0 {
-                        dstBase.update(from: srcBase + firstPart, count: secondPart)
-                    }
-                }
-            }
-            analysisRingWrite = (analysisRingWrite + readCount) % Self.windowSize
-            analysisRingFilled = min(Self.windowSize, analysisRingFilled + readCount)
-            samplesSinceAnalysis += readCount
+            rawCapture?.append(analysisChunk, count: readCount)
+            frontEnd.append(analysisChunk, count: readCount)
         }
 
-        guard analysisRingFilled == Self.windowSize,
-              samplesSinceAnalysis >= analysisHopSamples else {
-            return
+        var estimate: PitchEstimate?
+        frontEnd.withNextWindow { window in
+            estimate = engine.process(
+                window: &window,
+                sampleRate: frontEnd.sampleRate,
+                minFrequency: frontEnd.minFrequency
+            )
         }
-
-        let tailCount = Self.windowSize - analysisRingWrite
-        analysisWindow.withUnsafeMutableBufferPointer { dst in
-            guard let dstBase = dst.baseAddress else { return }
-            analysisRing.withUnsafeBufferPointer { src in
-                guard let srcBase = src.baseAddress else { return }
-                dstBase.update(from: srcBase + analysisRingWrite, count: tailCount)
-                if analysisRingWrite > 0 {
-                    (dstBase + tailCount).update(from: srcBase, count: analysisRingWrite)
-                }
-            }
-        }
-
-        samplesSinceAnalysis = 0
-        let estimate = engine.process(
-            window: &analysisWindow,
-            sampleRate: analysisSampleRate,
-            minFrequency: PitchDetector.minFrequencyFor(lowestHz: snapshot.lowest)
-        )
+        guard let estimate else { return }
         let frame = PitchFrame(
             frequency: engine.frequency,
             inputLevel: estimate.inputLevel,
@@ -632,5 +690,48 @@ public final class PitchCapture: @unchecked Sendable {
             guard let self else { return }
             _ = self.startOnSessionQueue(generation: request.gen, onFrame: onFrame)
         }
+    }
+}
+
+/// Debug aid: when the app is launched with OMNI_CAPTURE_SECONDS=N, saves the first N seconds of
+/// raw mic input (before any filtering) to Documents/capture-<time>.wav, so a session on the phone
+/// can be replayed offline with omnituner-replay exactly as the tuner heard it. Off otherwise.
+private final class RawInputCapture {
+    private let sampleRate: Double
+    private let limit: Int
+    private var samples: [Float] = []
+    private var written = false
+
+    static func fromEnvironment(sampleRate: Double) -> RawInputCapture? {
+        guard let value = ProcessInfo.processInfo.environment["OMNI_CAPTURE_SECONDS"],
+              let seconds = Double(value), seconds > 0 else { return nil }
+        return RawInputCapture(sampleRate: sampleRate, seconds: seconds)
+    }
+
+    private init(sampleRate: Double, seconds: Double) {
+        self.sampleRate = sampleRate
+        limit = Int(sampleRate * seconds)
+        samples.reserveCapacity(limit)
+    }
+
+    func append(_ chunk: [Float], count: Int) {
+        guard !written else { return }
+        samples.append(contentsOf: chunk[0..<min(count, limit - samples.count)])
+        if samples.count >= limit { write() }
+    }
+
+    private func write() {
+        written = true
+        guard let format = AVAudioFormat(standardFormatWithSampleRate: sampleRate, channels: 1),
+              let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: AVAudioFrameCount(samples.count)),
+              let documents = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first else { return }
+        buffer.frameLength = AVAudioFrameCount(samples.count)
+        samples.withUnsafeBufferPointer { buffer.floatChannelData![0].update(from: $0.baseAddress!, count: samples.count) }
+        let stamp = Int(Date().timeIntervalSince1970)
+        let url = documents.appendingPathComponent("capture-\(stamp).wav")
+        if let file = try? AVAudioFile(forWriting: url, settings: format.settings) {
+            try? file.write(from: buffer)
+        }
+        samples = []
     }
 }

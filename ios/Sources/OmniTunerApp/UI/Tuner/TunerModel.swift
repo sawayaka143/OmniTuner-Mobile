@@ -19,8 +19,11 @@ public struct TunerLiveState: Equatable, Sendable {
     public var needlePercent: Double = 50.0
     public var noteMidi: Int? = nil
     public var targetMidi: Int? = nil
+    public var matchedTargetMidi: Int? = nil
+    public var targetName: String? = nil
     public var frequency: Double? = nil
     public var tuned: Bool = false
+    public var holdProgress: Double = 0.0
     public var status: TuneStatus = .idle
     public var holding: Bool = false
     public var pulse: Bool = false
@@ -44,8 +47,8 @@ public struct TunerChromeState: Sendable {
 public final class TunerModel {
     private static let lockPulseMs: Int64 = 900
     private static let noteSnapCents = 50.0
-    private static let numericUpdateIntervalMs: Int64 = 130
-    private static let levelFloorDb = -66.0
+    private static let numericUpdateIntervalMs: Int64 = 80
+    private static let levelFloorDb = -76.0
     private static let levelCeilingDb = -24.0
     private static let levelAttack: Float = 0.5
     private static let levelRelease: Float = 0.12
@@ -59,7 +62,7 @@ public final class TunerModel {
     public private(set) var permissionDenied: Bool = false
     public private(set) var lockPulseCount: Int = 0
     public private(set) var activeIndex: Int? = nil
-    public private(set) var tunedStrings: Set<String> = []
+    public private(set) var tunedStrings: Set<Int> = []
     public private(set) var live: TunerLiveState = TunerLiveState()
 
     private var capturing = false
@@ -71,7 +74,7 @@ public final class TunerModel {
     @ObservationIgnored private var latestFrame: PitchFrame = .silent
     @ObservationIgnored private var manualIndex = 0
     @ObservationIgnored private var lockConfirmed = false
-    @ObservationIgnored private var previousTarget: String? = nil
+    @ObservationIgnored private var previousTargetIndex: Int? = nil
     @ObservationIgnored private var lastAppliedLowestHz: Double? = nil
     @ObservationIgnored private var pulseActive = false
     @ObservationIgnored private var pulseTask: Task<Void, Never>? = nil
@@ -209,7 +212,7 @@ public final class TunerModel {
                 manualIndex: manualIndex,
                 strings: container.instruments.state.tuning.strings,
                 referencePitch: container.tuner.value.referencePitch,
-                previousTarget: previousTarget,
+                previousTargetIndex: previousTargetIndex,
                 capturing: capturing
             )
             if let idx = reading.activeIndex {
@@ -217,17 +220,24 @@ public final class TunerModel {
             }
         }
         mode = newMode
-        resetHold()
+        resetHold(clearTuned: false)
+        syncLowestFrequency()
         rebuildLiveStateFromLatest(now: currentUptimeMs(), allowNumericUpdate: true)
     }
 
     public func selectString(index: Int) {
         manualIndex = index
         mode = .manual
-        resetHold()
+        resetHold(clearTuned: false)
+        syncLowestFrequency()
         let strings = container.instruments.state.tuning.strings
         if index >= 0 && index < strings.count {
-            container.noteAudio.playNote(midi: frequencyToMidiNote(strings[index].freq) ?? 69)
+            let refPitch = Double(container.tuner.value.referencePitch)
+            let duration = container.noteAudio.playNote(
+                midi: frequencyToMidiNote(strings[index].freq) ?? 69,
+                referencePitch: refPitch
+            )
+            capture.suppressFor(seconds: duration + 0.14)
         }
         rebuildLiveStateFromLatest(now: currentUptimeMs(), allowNumericUpdate: true)
     }
@@ -235,7 +245,7 @@ public final class TunerModel {
     public func selectTuning(instrumentId: String, tuningId: String) {
         let current = container.instruments.state
         if current.instrument.id == instrumentId && current.tuning.id == tuningId { return }
-        resetHold()
+        resetHold(clearTuned: true)
         container.instruments.select(instrumentId: instrumentId, tuningId: tuningId)
         syncLowestFrequency()
         rebuildLiveStateFromLatest(now: currentUptimeMs(), allowNumericUpdate: true)
@@ -247,7 +257,7 @@ public final class TunerModel {
             let validName = try validateTuningName(name)
             let validNotes = try validateNotes(notes, expectedCount: instrument.stringCount)
             container.instruments.saveTuning(editingId: editingId, instrumentId: instrument.id, name: validName, notes: validNotes)
-            resetHold()
+            resetHold(clearTuned: true)
             syncLowestFrequency()
             rebuildLiveStateFromLatest(now: currentUptimeMs(), allowNumericUpdate: true)
             return nil
@@ -257,7 +267,7 @@ public final class TunerModel {
     }
 
     public func deleteCustomTuning(_ tuningId: String) {
-        resetHold()
+        resetHold(clearTuned: true)
         container.instruments.deleteTuning(tuningId)
         syncLowestFrequency()
         rebuildLiveStateFromLatest(now: currentUptimeMs(), allowNumericUpdate: true)
@@ -269,7 +279,7 @@ public final class TunerModel {
             let validCount = try validateStringCount(stringCount)
             let validNotes = try validateNotes(notes, expectedCount: validCount)
             container.instruments.saveInstrument(editingId: editingId, name: validName, stringCount: validCount, notes: validNotes)
-            resetHold()
+            resetHold(clearTuned: true)
             syncLowestFrequency()
             rebuildLiveStateFromLatest(now: currentUptimeMs(), allowNumericUpdate: true)
             return nil
@@ -279,7 +289,7 @@ public final class TunerModel {
     }
 
     public func deleteCustomInstrument(_ instrumentId: String) {
-        resetHold()
+        resetHold(clearTuned: true)
         container.instruments.deleteInstrument(instrumentId)
         syncLowestFrequency()
         rebuildLiveStateFromLatest(now: currentUptimeMs(), allowNumericUpdate: true)
@@ -300,23 +310,24 @@ public final class TunerModel {
             manualIndex: manualIndex,
             strings: strings,
             referencePitch: settings.referencePitch,
-            previousTarget: previousTarget,
+            previousTargetIndex: previousTargetIndex,
             capturing: capturing
         )
-        if mode == .auto && frame.tracking == .locked, let targetName = reading.targetName {
-            previousTarget = targetName
+        if mode == .auto && frame.tracking == .locked, let idx = reading.activeIndex {
+            previousTargetIndex = idx
         }
 
         let now = currentUptimeMs()
         let justConfirmed = lock.step(
             now: now,
+            targetId: reading.activeIndex,
             cents: reading.cents,
             tracking: frame.tracking,
             tolerance: Double(inTuneToleranceCents),
             holdMs: inTuneHoldMs
         )
         if justConfirmed {
-            onConfirmed(reading: reading, settings: settings, currentMode: mode)
+            onConfirmed(reading: reading, settings: settings)
         }
         lockConfirmed = lock.confirmed
 
@@ -339,7 +350,7 @@ public final class TunerModel {
             manualIndex: manualIndex,
             strings: strings,
             referencePitch: settings.referencePitch,
-            previousTarget: previousTarget,
+            previousTargetIndex: previousTargetIndex,
             capturing: capturing
         )
         applyLiveState(
@@ -382,6 +393,7 @@ public final class TunerModel {
         let targetMidi: Int? = (mode == .manual)
             ? reading.activeIndex.flatMap { frequencyToMidiNote(strings[$0].freq) }
             : nil
+        let matchedTargetMidi: Int? = reading.activeIndex.flatMap { frequencyToMidiNote(strings[$0].freq) }
 
         if allowNumericUpdate {
             updateDisplayCents(
@@ -404,8 +416,11 @@ public final class TunerModel {
             needlePercent: needlePercentFromCents(cents),
             noteMidi: reading.noteMidi,
             targetMidi: targetMidi,
+            matchedTargetMidi: matchedTargetMidi,
+            targetName: reading.targetName,
             frequency: frame.frequency,
             tuned: tunedNow,
+            holdProgress: lock.holdProgress,
             status: status,
             holding: tracking == .holding,
             pulse: pulseActive,
@@ -452,10 +467,10 @@ public final class TunerModel {
         wasTunedForDisplay = false
     }
 
-    private func onConfirmed(reading: Reading, settings: TunerSettings, currentMode: TunerMode) {
+    private func onConfirmed(reading: Reading, settings: TunerSettings) {
         lockPulseCount += 1
-        if currentMode == .auto, let name = reading.targetName {
-            tunedStrings.insert(name)
+        if let idx = reading.activeIndex {
+            tunedStrings.insert(idx)
         }
         if settings.inTuneFeedback {
             pulseActive = true
@@ -467,16 +482,19 @@ public final class TunerModel {
                 self.rebuildLiveStateFromLatest(now: self.currentUptimeMs(), allowNumericUpdate: false)
             }
             if settings.chime {
-                container.noteAudio.playChime()
+                let duration = container.noteAudio.playChime(referencePitch: Double(settings.referencePitch))
+                capture.suppressFor(seconds: duration + 0.12)
             }
         }
     }
 
-    private func resetHold() {
+    private func resetHold(clearTuned: Bool) {
         lock.reset()
-        previousTarget = nil
+        previousTargetIndex = nil
         lockConfirmed = false
-        tunedStrings = []
+        if clearTuned {
+            tunedStrings = []
+        }
         pulseTask?.cancel()
         pulseTask = nil
         pulseActive = false
@@ -484,7 +502,14 @@ public final class TunerModel {
     }
 
     private func syncLowestFrequency() {
-        let lowest = container.instruments.state.tuning.strings.map(\.freq).min()
+        let strings = container.instruments.state.tuning.strings
+        let lowest: Double?
+        if mode == .manual, !strings.isEmpty {
+            let idx = min(max(0, manualIndex), strings.count - 1)
+            lowest = strings[idx].freq
+        } else {
+            lowest = strings.map(\.freq).min()
+        }
         if lowest != lastAppliedLowestHz {
             lastAppliedLowestHz = lowest
             capture.setLowestFrequency(lowest)
@@ -504,7 +529,7 @@ public final class TunerModel {
         manualIndex: Int,
         strings: [NamedFrequency],
         referencePitch: Int,
-        previousTarget: String?,
+        previousTargetIndex: Int?,
         capturing: Bool
     ) -> Reading {
         let played = frame.frequency.flatMap { frequencyToMidiFloat($0, ref: Double(referencePitch)) }
@@ -522,7 +547,7 @@ public final class TunerModel {
         }
 
         let target = (capturing && played != nil)
-            ? nearestStringTarget(playedMidiFloat: played, strings: strings, previousName: previousTarget)
+            ? nearestStringTarget(playedMidiFloat: played, strings: strings, previousIndex: previousTargetIndex)
             : nil
         let cents = target?.cents
         let noteMidi: Int? = if let target, let cents, abs(cents) < Self.noteSnapCents {
@@ -530,8 +555,7 @@ public final class TunerModel {
         } else {
             nearestSemitone(played)
         }
-        let index = target.flatMap { found in strings.firstIndex { $0.name == found.name } }
-        return Reading(activeIndex: index, cents: cents, noteMidi: noteMidi, targetName: target?.name)
+        return Reading(activeIndex: target?.index, cents: cents, noteMidi: noteMidi, targetName: target?.name)
     }
 
     private func smoothedLevel(previous: Float, rms: Double) -> Float {

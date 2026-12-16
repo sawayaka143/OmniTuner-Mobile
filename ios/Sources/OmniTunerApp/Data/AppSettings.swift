@@ -3,7 +3,7 @@ import OmniTunerCore
 
 public struct AppearanceSettings: Codable, Equatable, Sendable {
     public var themeMode: ThemeMode = .system
-    public var accent: AccentColorPreset = .pink
+    public var accent: AccentColorPreset = .blue
 }
 
 public enum TunerMode: String, CaseIterable, Codable, Sendable, Identifiable {
@@ -20,7 +20,7 @@ public enum TunerMode: String, CaseIterable, Codable, Sendable, Identifiable {
 public let referencePitchRange = 415...466
 public let defaultReferencePitch = 440
 public let inTuneToleranceCents = 5
-public let inTuneHoldMs: Int64 = 500
+public let inTuneHoldMs: Int64 = 300
 
 public struct TunerSettings: Codable, Equatable, Sendable {
     public var referencePitch: Int = defaultReferencePitch

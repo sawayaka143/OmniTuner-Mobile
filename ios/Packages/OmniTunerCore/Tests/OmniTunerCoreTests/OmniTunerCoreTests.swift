@@ -64,13 +64,6 @@ struct OmniTunerCoreTests {
         #expect(abs((engine.frequency ?? 0) - 196.0) < 0.3)
     }
 
-    /// The engine shows a note only after an attack, as a pluck makes out of a quiet room. Tests
-    /// whose tone starts at the first sample listen to a moment of silence first.
-    private func listenToSilence(_ engine: PitchEngine) {
-        var frame = [Float](repeating: 0, count: 4096)
-        _ = engine.process(window: &frame, sampleRate: Self.rate, minFrequency: 27.0)
-    }
-
     @Test func silenceNeverLocks() {
         let engine = PitchEngine()
         engine.start()
@@ -87,6 +80,267 @@ struct OmniTunerCoreTests {
         engine.start()
         engine.stop()
         #expect(engine.trackingState == .idle)
+    }
+
+    private func deterministicNoise(count: Int, amplitude: Double, seed: UInt64 = 0x5EED1234) -> [Float] {
+        var state = seed
+        return (0..<count).map { _ in
+            state = state &* 6364136223846793005 &+ 1442695040888963407
+            let u = Double((state >> 33) & 0x7FFFFFFF) / Double(0x7FFFFFFF)
+            return Float((u * 2.0 - 1.0) * amplitude)
+        }
+    }
+
+    /// The engine shows a note only after an attack, as a pluck makes out of a quiet room. Tests
+    /// whose tone starts at the first sample listen to a moment of silence first.
+    private func listenToSilence(_ engine: PitchEngine) {
+        var frame = [Float](repeating: 0, count: 4096)
+        _ = engine.process(window: &frame, sampleRate: Self.rate, minFrequency: 27.0)
+    }
+
+    private func windowedFrames(for signal: [Float], windowSize: Int = 4096, hop: Int = 1200) -> [[Float]] {
+        var result: [[Float]] = []
+        var end = windowSize
+        while end <= signal.count {
+            result.append(Array(signal[(end - windowSize)..<end]))
+            end += hop
+        }
+        return result
+    }
+
+    @Test func unpluggedElectricWeakFundamentalResolvesLowE2() {
+        let engine = PitchEngine()
+        engine.start()
+        let fundamental = 82.4069
+        let minFreq = PitchDetector.minFrequencyFor(lowestHz: fundamental)
+
+        // Establish a quiet room floor (-68 dBFS) before plucking.
+        let roomNoise = deterministicNoise(count: Int(Self.rate * 0.6), amplitude: 0.0006, seed: 1)
+        for var frame in windowedFrames(for: roomNoise) {
+            _ = engine.process(window: &frame, sampleRate: Self.rate, minFrequency: minFreq)
+        }
+
+        // Unplugged electric low E2 (~ -58 dBFS): almost no fundamental, strong 2f-5f harmonics.
+        let pluckCount = Int(Self.rate * 1.2)
+        let pluckNoise = deterministicNoise(count: pluckCount, amplitude: 0.0005, seed: 2)
+        let signal: [Float] = (0..<pluckCount).map { i in
+            let t = Double(i) / Self.rate
+            let env = 0.0022 * exp(-1.6 * t)
+            let tone = 0.04 * sin(2.0 * .pi * fundamental * t)
+                + 0.22 * sin(2.0 * .pi * 2.0 * fundamental * t)
+                + 0.45 * sin(2.0 * .pi * 3.0 * fundamental * t)
+                + 0.30 * sin(2.0 * .pi * 4.0 * fundamental * t)
+                + 0.16 * sin(2.0 * .pi * 5.0 * fundamental * t)
+            return Float(env * tone) + pluckNoise[i]
+        }
+
+        var lockedFreqs: [Double] = []
+        for var frame in windowedFrames(for: signal) {
+            _ = engine.process(window: &frame, sampleRate: Self.rate, minFrequency: minFreq)
+            if engine.trackingState == .locked, let f = engine.frequency {
+                lockedFreqs.append(f)
+            }
+        }
+        #expect(!lockedFreqs.isEmpty)
+        #expect(lockedFreqs.allSatisfy { centsOff($0, fundamental) < 20.0 })
+    }
+
+    @Test func nylonGuitarWarmFundamentalAndHighE4StayAccurate() {
+        let minFreq = PitchDetector.minFrequencyFor(lowestHz: 82.4069)
+        for target in [82.4069, 329.6276] {
+            let engine = PitchEngine()
+            engine.start()
+            listenToSilence(engine)
+            let count = Int(Self.rate * 1.0)
+            let signal: [Float] = (0..<count).map { i in
+                let t = Double(i) / Self.rate
+                let env = 0.14 * exp(-1.1 * t)
+                let tone = 1.0 * sin(2.0 * .pi * target * t)
+                    + 0.20 * sin(2.0 * .pi * 2.0 * target * t)
+                    + 0.06 * sin(2.0 * .pi * 3.0 * target * t)
+                return Float(env * tone)
+            }
+            var lockedFreqs: [Double] = []
+            for var frame in windowedFrames(for: signal) {
+                _ = engine.process(window: &frame, sampleRate: Self.rate, minFrequency: minFreq)
+                if engine.trackingState == .locked, let f = engine.frequency {
+                    lockedFreqs.append(f)
+                }
+            }
+            #expect(!lockedFreqs.isEmpty)
+            #expect(lockedFreqs.allSatisfy { centsOff($0, target) < 8.0 })
+        }
+    }
+
+    @Test func acousticSteelLoudPluckWithAttackTransientLocksCleanly() {
+        let engine = PitchEngine()
+        engine.start()
+        listenToSilence(engine)
+        let target = 110.0
+        let minFreq = PitchDetector.minFrequencyFor(lowestHz: 82.4069)
+        let count = Int(Self.rate * 1.0)
+        let click = deterministicNoise(count: count, amplitude: 0.25, seed: 7)
+        let signal: [Float] = (0..<count).map { i in
+            let t = Double(i) / Self.rate
+            let attackNoise = t < 0.015 ? Double(click[i]) * (1.0 - t / 0.015) : 0.0
+            let env = 0.22 * exp(-1.2 * t)
+            let tone = 0.70 * sin(2.0 * .pi * target * t)
+                + 0.50 * sin(2.0 * .pi * 2.0 * target * t)
+                + 0.35 * sin(2.0 * .pi * 3.0 * target * t)
+                + 0.20 * sin(2.0 * .pi * 4.0 * target * t)
+            return Float(env * tone + attackNoise)
+        }
+        var lockedFreqs: [Double] = []
+        for var frame in windowedFrames(for: signal) {
+            _ = engine.process(window: &frame, sampleRate: Self.rate, minFrequency: minFreq)
+            if engine.trackingState == .locked, let f = engine.frequency {
+                lockedFreqs.append(f)
+            }
+        }
+        #expect(!lockedFreqs.isEmpty)
+        #expect(centsOff(lockedFreqs.last!, target) < 8.0)
+    }
+
+    // MARK: - TuneLock & Meter Mapping
+
+    @Test func tuneLockToleratesBriefHoldingDropoutWithoutResettingProgress() {
+        let lock = TuneLock()
+        let holdMs: Int64 = 300
+        #expect(!lock.step(now: 0, targetId: 0, cents: 1.0, tracking: .locked, tolerance: 5.0, holdMs: holdMs))
+        #expect(!lock.step(now: 200, targetId: 0, cents: 0.5, tracking: .locked, tolerance: 5.0, holdMs: holdMs))
+        // Brief 50ms clarity dip (.holding) should not erase the 200ms of steady in-tune hold.
+        #expect(!lock.step(now: 250, targetId: 0, cents: 0.5, tracking: .holding, tolerance: 5.0, holdMs: holdMs))
+        #expect(lock.step(now: 320, targetId: 0, cents: 0.5, tracking: .locked, tolerance: 5.0, holdMs: holdMs))
+        #expect(lock.confirmed)
+    }
+
+    @Test func tuneLockResetsAndReconfirmsWhenSwitchingBetweenInTuneStrings() {
+        let lock = TuneLock()
+        let holdMs: Int64 = 300
+        #expect(!lock.step(now: 0, targetId: 0, cents: 0.0, tracking: .locked, tolerance: 5.0, holdMs: holdMs))
+        #expect(lock.step(now: 300, targetId: 0, cents: 0.0, tracking: .locked, tolerance: 5.0, holdMs: holdMs))
+        #expect(lock.confirmed)
+
+        // Immediately pluck string 1 (already in tune) 50ms later -> must start fresh and confirm string 1.
+        #expect(!lock.step(now: 350, targetId: 1, cents: 0.5, tracking: .locked, tolerance: 5.0, holdMs: holdMs))
+        #expect(!lock.confirmed)
+        #expect(lock.step(now: 660, targetId: 1, cents: 0.5, tracking: .locked, tolerance: 5.0, holdMs: holdMs))
+        #expect(lock.confirmed)
+    }
+
+    @Test func needleMeterDistinguishesOutOfTuneBeyondHalfSemitone() {
+        let at50 = needlePercentFromCents(-50.0)
+        let at150 = needlePercentFromCents(-150.0)
+        let at250 = needlePercentFromCents(-250.0)
+        // Wide-range non-linear meter must continue moving between -50c and -250c instead of pegging at 0%.
+        #expect(at50 > at150)
+        #expect(at150 > at250)
+        #expect(at250 >= 0.0)
+        #expect(needlePercentFromCents(0.0) == 50.0)
+    }
+
+    @Test func nearestStringTargetTracksDuplicateStringNamesByIndex() {
+        let unisonStrings = [
+            NamedFrequency(name: "D3", freq: 146.83),
+            NamedFrequency(name: "D3", freq: 146.83),
+            NamedFrequency(name: "A3", freq: 220.0),
+        ]
+        let playedD3 = frequencyToMidiFloat(146.83)
+        let target = nearestStringTarget(playedMidiFloat: playedD3, strings: unisonStrings, previousIndex: 1)
+        #expect(target?.index == 1)
+    }
+
+    @Test func formatTunerReadoutNeverShowsZeroWhenOutOfTune() {
+        #expect(formatTunerReadout(cents: -45.0, frequency: 80.3, proAccuracy: false, tolerance: 5) == "-45¢")
+        #expect(formatTunerReadout(cents: 12.4, frequency: 83.0, proAccuracy: false, tolerance: 5) == "+12¢")
+        #expect(formatTunerReadout(cents: -2.0, frequency: 82.3, proAccuracy: false, tolerance: 5) == "")
+        #expect(formatTunerReadout(cents: -12.0, frequency: 81.84, proAccuracy: true, tolerance: 5) == "-12¢ · 81.8 Hz")
+    }
+
+    // MARK: - Spectral Hybrid Pitch Detection (Phase 3)
+
+    @Test func unpluggedElectricZeroFundamentalResolvesLowE2() {
+        let engine = PitchEngine()
+        engine.start()
+        listenToSilence(engine)
+        let fundamental = 82.4069
+        let minFreq = PitchDetector.minFrequencyFor(lowestHz: fundamental)
+
+        let count = Int(Self.rate * 0.9)
+        let noise = deterministicNoise(count: count, amplitude: 0.001, seed: 103)
+        let signal: [Float] = (0..<count).map { i in
+            let t = Double(i) / Self.rate
+            let env = 0.02 * exp(-1.0 * t)
+            // Literal zero 1f; 2f, 3f, 4f, 5f, 6f present.
+            let tone = 0.35 * sin(2.0 * .pi * 2.0 * fundamental * t)
+                + 0.50 * sin(2.0 * .pi * 3.0 * fundamental * t)
+                + 0.40 * sin(2.0 * .pi * 4.0 * fundamental * t)
+                + 0.30 * sin(2.0 * .pi * 5.0 * fundamental * t)
+                + 0.20 * sin(2.0 * .pi * 6.0 * fundamental * t)
+            return Float(env * tone) + noise[i]
+        }
+
+        var lockedFreqs: [Double] = []
+        for var frame in windowedFrames(for: signal) {
+            _ = engine.process(window: &frame, sampleRate: Self.rate, minFrequency: minFreq)
+            if engine.trackingState == .locked, let f = engine.frequency {
+                lockedFreqs.append(f)
+            }
+        }
+        #expect(!lockedFreqs.isEmpty)
+        #expect(lockedFreqs.allSatisfy { centsOff($0, fundamental) < 15.0 })
+    }
+
+    @Test func broadbandWhiteAndRoomNoiseNeverFalseTrigger() {
+        let engine = PitchEngine()
+        engine.start()
+        let minFreq = PitchDetector.minFrequencyFor(lowestHz: 82.4069)
+
+        // Loud white noise (-46 dBFS).
+        let white = deterministicNoise(count: Int(Self.rate * 1.2), amplitude: 0.009, seed: 201)
+        for var frame in windowedFrames(for: white) {
+            _ = engine.process(window: &frame, sampleRate: Self.rate, minFrequency: minFreq)
+            #expect(engine.frequency == nil)
+        }
+
+        // Low-passed pink-like room noise (-46 dBFS).
+        let raw = deterministicNoise(count: Int(Self.rate * 1.2), amplitude: 0.02, seed: 202)
+        let lp = BiquadFilter()
+        lp.setLowpassLinear(sampleRate: Self.rate, frequency: 450.0, q: 0.7)
+        var room = raw
+        lp.processInPlace(&room)
+        for var frame in windowedFrames(for: room) {
+            _ = engine.process(window: &frame, sampleRate: Self.rate, minFrequency: minFreq)
+            #expect(engine.frequency == nil)
+        }
+    }
+
+    @Test func nylonPureHighE4NeverDropsAnOctaveInHybridMode() {
+        let engine = PitchEngine()
+        engine.start()
+        listenToSilence(engine)
+        let target = 329.6276
+        let minFreq = PitchDetector.minFrequencyFor(lowestHz: 82.4069)
+        let count = Int(Self.rate * 0.9)
+        let noise = deterministicNoise(count: count, amplitude: 0.001, seed: 301)
+        let signal: [Float] = (0..<count).map { i in
+            let t = Double(i) / Self.rate
+            let env = 0.008 * exp(-1.0 * t)
+            // Quiet warm nylon E4: almost pure fundamental.
+            let tone = 1.0 * sin(2.0 * .pi * target * t)
+                + 0.08 * sin(2.0 * .pi * 2.0 * target * t)
+            return Float(env * tone) + noise[i]
+        }
+
+        var lockedFreqs: [Double] = []
+        for var frame in windowedFrames(for: signal) {
+            _ = engine.process(window: &frame, sampleRate: Self.rate, minFrequency: minFreq)
+            if engine.trackingState == .locked, let f = engine.frequency {
+                lockedFreqs.append(f)
+            }
+        }
+        #expect(!lockedFreqs.isEmpty)
+        #expect(lockedFreqs.allSatisfy { centsOff($0, target) < 8.0 })
     }
 
     @Test func yinDifferenceMatchesNaiveReference() {

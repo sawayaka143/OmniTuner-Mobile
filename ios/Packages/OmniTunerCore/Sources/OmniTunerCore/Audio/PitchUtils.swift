@@ -1,11 +1,13 @@
 import Foundation
 
 public struct StringTarget: Sendable, Hashable {
+    public let index: Int
     public let name: String
     public let midi: Int
     public let cents: Double
 
-    public init(name: String, midi: Int, cents: Double) {
+    public init(index: Int = 0, name: String, midi: Int, cents: Double) {
+        self.index = index
         self.name = name
         self.midi = midi
         self.cents = cents
@@ -36,7 +38,7 @@ public func centsFromMidiFloat(_ playedMidiFloat: Double?, targetMidi: Int) -> D
 public func nearestStringTarget(
     playedMidiFloat: Double?,
     strings: [NamedFrequency],
-    previousName: String? = nil
+    previousIndex: Int? = nil
 ) -> StringTarget? {
     guard let playedMidiFloat, playedMidiFloat.isFinite, !strings.isEmpty else {
         return nil
@@ -44,34 +46,74 @@ public func nearestStringTarget(
 
     var best: StringTarget?
     var bestDistance = Double.infinity
-    var previousMidi: Int?
+    var previousTarget: StringTarget?
     var previousDistance = Double.infinity
 
-    for string in strings {
+    for (idx, string) in strings.enumerated() {
         let midi = frequencyToMidiNote(string.freq) ?? 69
         let cents = centsFromMidiFloat(playedMidiFloat, targetMidi: midi) ?? 0.0
         let distance = abs(cents)
-        if string.name == previousName {
-            previousMidi = midi
+        if idx == previousIndex {
+            previousTarget = StringTarget(index: idx, name: string.name, midi: midi, cents: cents)
             previousDistance = distance
         }
         if distance < bestDistance {
             bestDistance = distance
-            best = StringTarget(name: string.name, midi: midi, cents: cents)
+            best = StringTarget(index: idx, name: string.name, midi: midi, cents: cents)
         }
     }
 
     guard let best else { return nil }
-    if let previousMidi, let previousName, previousDistance <= bestDistance + hysteresisCents {
-        let cents = centsFromMidiFloat(playedMidiFloat, targetMidi: previousMidi) ?? 0.0
-        return StringTarget(name: previousName, midi: previousMidi, cents: cents)
+    if let previousTarget, previousDistance <= bestDistance + hysteresisCents {
+        return previousTarget
     }
     return best
 }
 
+public let meterInnerRangeCents = 50.0
+public let meterOuterRangeCents = 250.0
+public let meterInnerSpanPercent = 35.0
+public let meterOuterSpanPercent = 15.0
+
 public func needlePercentFromCents(_ cents: Double?) -> Double {
     guard let cents, cents.isFinite else { return 50.0 }
-    return 50.0 + min(50.0, max(-50.0, cents))
+    let mag = abs(cents)
+    let sign = cents < 0 ? -1.0 : 1.0
+    if mag <= meterInnerRangeCents {
+        return 50.0 + sign * (mag / meterInnerRangeCents) * meterInnerSpanPercent
+    }
+    let extra = min(meterOuterRangeCents - meterInnerRangeCents, mag - meterInnerRangeCents)
+    let normalized = extra / (meterOuterRangeCents - meterInnerRangeCents)
+    return 50.0 + sign * (meterInnerSpanPercent + meterOuterSpanPercent * sqrt(normalized))
+}
+
+public func formatTunerReadout(
+    cents: Double?,
+    frequency: Double?,
+    proAccuracy: Bool,
+    tolerance: Int = 5
+) -> String {
+    guard let cents, cents.isFinite else { return "" }
+    let roundedCents = Int(cents.rounded())
+    let centsPart: String
+    if roundedCents == 0 {
+        centsPart = "0¢"
+    } else if roundedCents > 0 {
+        centsPart = "+\(roundedCents)¢"
+    } else {
+        centsPart = "\(roundedCents)¢"
+    }
+    if proAccuracy {
+        if let frequency, frequency.isFinite, frequency > 0 {
+            let hz = String(format: "%.1f Hz", frequency)
+            return "\(centsPart) · \(hz)"
+        }
+        return centsPart
+    }
+    if abs(cents) <= Double(tolerance) {
+        return ""
+    }
+    return centsPart
 }
 
 public func shouldConfirm(inRange: Bool, elapsedMs: Int64, holdMs: Int64) -> Bool {

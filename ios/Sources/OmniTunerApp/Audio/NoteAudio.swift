@@ -22,32 +22,41 @@ public final class NoteAudio {
 
     public init() {}
 
-    public func playChime() {
-        let samples = NoteSynth.renderChime(sampleRate: Self.outputSampleRate)
+    @discardableResult
+    public func playChime(referencePitch: Double = 440.0) -> TimeInterval {
+        let samples = NoteSynth.renderChime(sampleRate: Self.outputSampleRate, ref: referencePitch)
         play(samples: samples)
+        return Double(samples.count) / Self.outputSampleRate
     }
 
-    public func playNote(midi: Int, durationSeconds: Double? = nil) {
-        if let samples = renderGuitarSample(midi: midi, durationSeconds: durationSeconds ?? Self.sampleDurationSeconds) {
+    @discardableResult
+    public func playNote(midi: Int, durationSeconds: Double? = nil, referencePitch: Double = 440.0) -> TimeInterval {
+        if let samples = renderGuitarSample(
+            midi: midi,
+            durationSeconds: durationSeconds ?? Self.sampleDurationSeconds,
+            referencePitch: referencePitch
+        ) {
             play(samples: samples)
-            return
+            return Double(samples.count) / Self.outputSampleRate
         }
         let synth = NoteSynth.renderNote(
             midi: midi,
             sampleRate: Self.outputSampleRate,
-            durationSeconds: durationSeconds ?? Self.synthDurationSeconds
+            durationSeconds: durationSeconds ?? Self.synthDurationSeconds,
+            ref: referencePitch
         )
         play(samples: synth)
+        return Double(synth.count) / Self.outputSampleRate
     }
 
-    private func renderGuitarSample(midi: Int, durationSeconds: Double) -> [Float]? {
+    private func renderGuitarSample(midi: Int, durationSeconds: Double, referencePitch: Double) -> [Float]? {
         guard let sample = nearestGuitarSample(midi: midi),
               let decoded = loadSample(file: sample.file),
               decoded.samples.count > 1 else {
             return nil
         }
 
-        let rate = guitarSamplePlaybackRate(midi: midi, rootMidi: sample.rootMidi)
+        let rate = guitarSamplePlaybackRate(midi: midi, rootMidi: sample.rootMidi) * (referencePitch / 440.0)
         let sourceRate = decoded.sampleRate
         let step = (sourceRate * rate) / Self.outputSampleRate
         let maxOutFrames = Int(durationSeconds * Self.outputSampleRate)
