@@ -18,6 +18,11 @@ let package = Package(
         .target(
             name: "OmniTunerCore"
         ),
+        .executableTarget(
+            name: "omnituner-replay",
+            dependencies: ["OmniTunerCore"],
+            path: "Sources/Replay"
+        ),
         .testTarget(
             name: "OmniTunerCoreTests",
             dependencies: ["OmniTunerCore"]
