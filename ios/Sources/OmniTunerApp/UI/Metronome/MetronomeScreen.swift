@@ -747,7 +747,7 @@ private struct MetronomeOptionsSheet: View {
                                 )
                                 .overlay(
                                     RoundedRectangle(cornerRadius: 10, style: .continuous)
-                                        .stroke(isPlayingBar ? Color.primary : Color.clear, lineWidth: 2)
+                                        .strokeBorder(isPlayingBar ? Color.primary : Color.clear, lineWidth: 2)
                                 )
                         }
                         .buttonStyle(.plain)

@@ -13,6 +13,7 @@ public struct ChordFinderScreen: View {
     @State private var tuningSheet = false
     @State private var optionsSheet = false
     @State private var copiedFeedback = false
+    @FocusState private var inputFocused: Bool
 
     public init(model: ChordFinderModel, onOpenSettings: @escaping () -> Void) {
         self.model = model
@@ -32,6 +33,10 @@ public struct ChordFinderScreen: View {
                     }
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .contentShape(Rectangle())
+                // iOS habit: a tap anywhere that isn't a control, or a scroll, puts the keyboard away.
+                .onTapGesture { inputFocused = false }
+                .scrollDismissesKeyboard(.immediately)
                 .background(palette.groupedPage.ignoresSafeArea())
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar(isLandscape ? .hidden : .visible, for: .navigationBar)
@@ -232,6 +237,7 @@ public struct ChordFinderScreen: View {
             get: { ui.progressionInput },
             set: { model.setProgressionInput($0) }
         ))
+        .focused($inputFocused)
         .textInputAutocapitalization(.never)
         .autocorrectionDisabled()
         .submitLabel(.go)
@@ -279,7 +285,10 @@ public struct ChordFinderScreen: View {
                 }
 
                 HStack(spacing: 10) {
-                    Button(action: model.shuffle) {
+                    Button {
+                        inputFocused = false
+                        model.shuffle()
+                    } label: {
                         Label("Shuffle", systemImage: "shuffle")
                             .font(.subheadline.weight(.semibold))
                             .frame(maxWidth: .infinity)
@@ -288,7 +297,10 @@ public struct ChordFinderScreen: View {
                     .tint(palette.ink)
                     .controlSize(.large)
 
-                    Button(action: model.generate) {
+                    Button {
+                        inputFocused = false
+                        model.generate()
+                    } label: {
                         Text("Generate")
                             .font(.subheadline.weight(.semibold))
                             .frame(maxWidth: .infinity)
@@ -311,8 +323,10 @@ public struct ChordFinderScreen: View {
             get: { ui.keyInput },
             set: { model.setKeyInput($0) }
         ))
+        .focused($inputFocused)
         .textInputAutocapitalization(.never)
         .autocorrectionDisabled()
+        .submitLabel(.done)
         .padding(.horizontal, 14)
         .padding(.vertical, 12)
         .background(

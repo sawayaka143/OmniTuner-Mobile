@@ -180,3 +180,38 @@ public extension View {
         }
     }
 }
+
+// MARK: - Press Feedback
+
+/// A plain button that squeezes while held and springs back on release, like a key being played.
+/// With Reduce Motion it dims instead of moving.
+public struct PressScaleButtonStyle: ButtonStyle {
+    public var pressedScale: CGFloat = 0.9
+
+    public init(pressedScale: CGFloat = 0.9) {
+        self.pressedScale = pressedScale
+    }
+
+    public func makeBody(configuration: Configuration) -> some View {
+        PressScaleBody(configuration: configuration, pressedScale: pressedScale)
+    }
+}
+
+private struct PressScaleBody: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    let configuration: ButtonStyleConfiguration
+    let pressedScale: CGFloat
+
+    var body: some View {
+        let pressed = configuration.isPressed
+        configuration.label
+            .scaleEffect(pressed && !reduceMotion ? pressedScale : 1)
+            .opacity(pressed && reduceMotion ? 0.6 : 1)
+            .animation(
+                reduceMotion
+                    ? .easeOut(duration: 0.15)
+                    : pressed ? .spring(duration: 0.18, bounce: 0) : .spring(duration: 0.4, bounce: 0.5),
+                value: pressed
+            )
+    }
+}

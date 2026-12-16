@@ -91,14 +91,18 @@ OmniTuner splits its four tabs into two iOS layout roles:
 ## Components
 - **Optical Dial Scale (`NeedleMeterView` / `OpticalScaleCanvas`)**: Evenly spaced `-50c...+50c` precision hairlines with symmetric quarter majors (`0`, `±25`, `±50`), tapered continuation ticks fading smoothly toward the outer edges, a unified center `0` mark that responds quietly to `model.inputLevel` when listening and turns `goodGreen` within tolerance, and a crisp `3.2pt` rounded vertical indicator bar honoring `accessibilityReduceMotion`.
 - **String Selector (`StringChipsRow` / `StringChipsColumn`)**: Supports even 1-row fit for `<= 6` strings and horizontal scroll for extended-range instruments; state hierarchy across Untuned (`boardGrey` + hairline), Active Tuning (`palette.accent`), Active In-Tune (`goodGreen` solid + checkmark), and Previously Tuned (`goodGreen` tint/border + checkmark).
+- **Fretboard (`FretboardView`) and Scales tone chips**: The board is drawn at rest in a `Canvas`; the sounding note is a SwiftUI `SoundingDot` laid over it (pops from `1.3x` with a spring while an accent ring ripples out, both done within the model's `240ms` tap pulse, then fades out to the resting dot; Reduce Motion just lights it). Tone chips use `PressScaleButtonStyle` (squeeze while held, spring back; dims instead under Reduce Motion), light up instantly when sounding and fade back over `0.25s`; the root chip is outlined in `palette.accent`.
 - **Inset-Grouped Sheets (`LibraryTuningSheet`, `SettingsScreen`)**: Standard `List`/`Form` `.insetGrouped` containers with native `.close` button and `presentationDragIndicator(.visible)`.
 
 ## Do's and Don'ts
 ### Do:
 - **Do** keep `44x44pt` minimum hit targets on toolbar buttons, pickers, and every string tile.
 - **Do** guard animated pitch indicators with `@Environment(\.accessibilityReduceMotion)` and disable SwiftUI text layout animations (`.transaction { $0.animation = nil }`) on rapidly changing note/cents strings.
+- **Do** outline shapes with `.strokeBorder`, not `.stroke`: a centred stroke loses its outer half on straight edges inside a `ScrollView` or `clipShape` while the corners keep it, so the border looks thicker on the corners.
+- **Do** put the keyboard away the iOS way on screens with text fields: `@FocusState` on the fields, a tap on empty space (`.contentShape` + `.onTapGesture` on the screen) or a scroll (`.scrollDismissesKeyboard(.immediately)`) clears it, and so do actions that consume the text (Generate, Shuffle).
 - **Do** verify Light Mode, Dark Mode, Dynamic Type (`extra-extra-extra-large`), and landscape on `xcrun simctl` before considering iOS UI work done.
 
 ### Don't:
+- **Don't** animate state drawn inside a `Canvas` (it redraws only the final value); lay a SwiftUI view over it for anything that moves, as `FretboardView` does for the sounding note.
 - **Don't** wrap the Tuner canvas inside a rounded card box (`PedalPanel`) or place Settings in a detached corner button when a `NavigationStack` bar is visible.
 - **Don't** merge `ios/DESIGN.md` with Android's Material 3 `DESIGN.md`; Android tokens remain owned by `DESIGN.md` at repo root.

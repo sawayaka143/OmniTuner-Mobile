@@ -160,10 +160,12 @@ public struct ScalesScreen: View {
                                     )
                                     .overlay(
                                         RoundedRectangle(cornerRadius: 12, style: .continuous)
-                                            .stroke(tone.isRoot && !isSounding ? palette.accent : Color.clear, lineWidth: 1.5)
+                                            .strokeBorder(tone.isRoot && !isSounding ? palette.accent : Color.clear, lineWidth: 1.5)
                                     )
+                                    // Lights up at once, fades back out gently.
+                                    .animation(isSounding ? nil : .easeOut(duration: 0.25), value: isSounding)
                                 }
-                                .buttonStyle(.plain)
+                                .buttonStyle(PressScaleButtonStyle())
                             }
                         }
                     }

@@ -37,8 +37,6 @@ public struct FretboardView: View {
     private static let minFitRow: CGFloat = 22
     private static let maxFitRow: CGFloat = 48
 
-    @State private var pulseAmount: CGFloat = 0
-
     public init(
         board: [[FretCell]],
         useNoteNames: Bool,
@@ -102,19 +100,40 @@ public struct FretboardView: View {
                 )
                 .overlay(
                     RoundedRectangle(cornerRadius: 12, style: .continuous)
-                        .stroke(palette.subtleSeparator.opacity(palette.isDark ? 0.5 : 0.4), lineWidth: 0.5)
+                        .strokeBorder(palette.subtleSeparator.opacity(palette.isDark ? 0.5 : 0.4), lineWidth: 0.5)
                 )
                 .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
             }
             .frame(height: fitHeight ? nil : Self.topPad + rowHeightFor(strings: strings) * CGFloat(strings) + Self.axisHeight)
-            .onChange(of: sounding?.id) { _, newValue in
-                guard newValue != nil else { return }
-                pulseAmount = 1.0
-                withAnimation(.easeOut(duration: 0.3)) {
-                    pulseAmount = 0.0
-                }
+        }
+    }
+
+    private func label(for cell: FretCell) -> String? {
+        if let interval = cell.interval {
+            return useNoteNames ? cell.noteName : interval.label
+        }
+        return useNoteNames ? cell.noteName : nil
+    }
+
+    // The sounding note is a SwiftUI view over the Canvas, not drawn in it: a Canvas redraws
+    // its final state only, so it can't animate. The Canvas keeps drawing the note at rest
+    // underneath, so the dot fading out hands back to it.
+    @ViewBuilder
+    private func soundingOverlay(column: Int?, center: (FretCell) -> CGPoint, radius: CGFloat) -> some View {
+        ZStack(alignment: .topLeading) {
+            if let sounding, let s = sounding.stringIndex, let f = sounding.fret,
+               s >= 0, s < board.count, f >= 0, f < board[s].count,
+               column == nil ? f > 0 : f == column {
+                let cell = board[s][f]
+                SoundingDot(label: label(for: cell), radius: radius)
+                    .position(center(cell))
+                    .id(sounding.id)
+                    .transition(.asymmetric(insertion: .identity, removal: .opacity))
             }
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .animation(.easeOut(duration: 0.22), value: sounding?.id)
+        .allowsHitTesting(false)
     }
 
     private func openColumn(strings: Int, rowHeight: CGFloat, radius: CGFloat) -> some View {
@@ -141,6 +160,20 @@ public struct FretboardView: View {
             }
             let axisY = top + rowHeight * CGFloat(strings) + Self.axisHeight / 2
             drawText(ctx: &ctx, text: "0", at: CGPoint(x: cx, y: axisY), color: palette.mutedLabel, bold: false)
+        }
+        .overlay {
+            GeometryReader { geo in
+                soundingOverlay(
+                    column: 0,
+                    center: { cell in
+                        CGPoint(
+                            x: (geo.size.width - Self.nutWidth) / 2,
+                            y: Self.topPad + rowHeight * (CGFloat(cell.stringIndex) + 0.5)
+                        )
+                    },
+                    radius: radius
+                )
+            }
         }
         .contentShape(Rectangle())
         .onTapGesture { location in
@@ -192,6 +225,18 @@ public struct FretboardView: View {
                 drawText(ctx: &ctx, text: "\(f)", at: CGPoint(x: centerX(f), y: axisY), color: palette.mutedLabel, bold: false)
             }
         }
+        .overlay {
+            soundingOverlay(
+                column: nil,
+                center: { cell in
+                    CGPoint(
+                        x: colWidth * (CGFloat(cell.fret) - 0.5),
+                        y: Self.topPad + rowHeight * (CGFloat(cell.stringIndex) + 0.5)
+                    )
+                },
+                radius: radius
+            )
+        }
         .contentShape(Rectangle())
         .onTapGesture { location in
             guard location.y >= Self.topPad else { return }
@@ -217,21 +262,9 @@ public struct FretboardView: View {
 
     private func drawNote(ctx: inout GraphicsContext, cell: FretCell, center: CGPoint, radius: CGFloat) {
         let interval = cell.interval
-        let isSounding = sounding != nil && sounding?.stringIndex == cell.stringIndex && sounding?.fret == cell.fret
-        let label: String? = if let interval {
-            useNoteNames ? cell.noteName : interval.label
-        } else {
-            useNoteNames ? cell.noteName : nil
-        }
+        let label = label(for: cell)
 
-        if isSounding {
-            let r = radius * (1.0 + 0.15 * pulseAmount)
-            let haloRect = CGRect(x: center.x - r * 1.45, y: center.y - r * 1.45, width: r * 2.9, height: r * 2.9)
-            ctx.fill(Path(ellipseIn: haloRect), with: .color(palette.accent.opacity(0.25)))
-            let fillRect = CGRect(x: center.x - r, y: center.y - r, width: r * 2, height: r * 2)
-            ctx.fill(Path(ellipseIn: fillRect), with: .color(palette.accent))
-            if let label { drawText(ctx: &ctx, text: label, at: center, color: palette.onAccent, bold: true) }
-        } else if interval == nil {
+        if interval == nil {
             let gapR = radius * 0.8
             let gapRect = CGRect(x: center.x - gapR, y: center.y - gapR, width: gapR * 2, height: gapR * 2)
             ctx.fill(Path(ellipseIn: gapRect), with: .color(palette.boardGrey))
@@ -257,5 +290,47 @@ public struct FretboardView: View {
                 .foregroundStyle(color)
         )
         ctx.draw(resolved, at: point, anchor: .center)
+    }
+}
+
+/// The note being played: it pops up and settles with a little bounce while a ring ripples out
+/// and fades, the way a struck string rings. With Reduce Motion it just lights up.
+/// Both motions finish within the model's tap pulse (240 ms), so the dot's fade-out never
+/// cuts them short; the ripple stays small enough not to be clipped by the board's edges.
+private struct SoundingDot: View {
+    @Environment(\.omniPalette) private var palette
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    let label: String?
+    let radius: CGFloat
+
+    @State private var scale: CGFloat = 1.3
+    @State private var ripple: CGFloat = 0
+
+    var body: some View {
+        ZStack {
+            if !reduceMotion {
+                Circle()
+                    .stroke(palette.accent, lineWidth: 2)
+                    .frame(width: radius * 2, height: radius * 2)
+                    .scaleEffect(1 + ripple * 0.6)
+                    .opacity(Double(0.7 * (1 - ripple)))
+            }
+            Circle()
+                .fill(palette.accent)
+                .frame(width: radius * 2, height: radius * 2)
+                .overlay {
+                    if let label {
+                        Text(label)
+                            .font(.system(size: 11, weight: .bold))
+                            .foregroundStyle(palette.onAccent)
+                    }
+                }
+                .scaleEffect(reduceMotion ? 1 : scale)
+        }
+        .onAppear {
+            guard !reduceMotion else { return }
+            withAnimation(.spring(duration: 0.25, bounce: 0.45)) { scale = 1 }
+            withAnimation(.easeOut(duration: 0.24)) { ripple = 1 }
+        }
     }
 }
