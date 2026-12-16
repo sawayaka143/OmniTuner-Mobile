@@ -32,3 +32,6 @@ local.properties
 # Pitch replay recordings stay local: they can contain voices, and the repo is public
 ios/Packages/OmniTunerCore/Replay/clips/
 ios/Packages/OmniTunerCore/Replay/baseline.json
+
+# SwiftPM build output
+.build/
