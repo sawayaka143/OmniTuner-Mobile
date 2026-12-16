@@ -1,0 +1,25 @@
+name: SimDriver
+options:
+  bundleIdPrefix: com.simdriver
+  deploymentTarget:
+    iOS: "18.0"
+targets:
+  SimHost:
+    type: application
+    platform: iOS
+    sources: [Host]
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        PRODUCT_BUNDLE_IDENTIFIER: com.simdriver.host
+  SimDriverUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [UITests]
+    dependencies:
+      - target: SimHost
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        PRODUCT_BUNDLE_IDENTIFIER: com.simdriver.uitests
+        TEST_TARGET_NAME: SimHost
