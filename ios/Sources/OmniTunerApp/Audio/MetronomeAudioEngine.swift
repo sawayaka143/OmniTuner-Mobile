@@ -30,6 +30,8 @@ public final class MetronomeAudioEngine: @unchecked Sendable {
     private var previewEngine: AVAudioEngine?
     private var previewPlayer: AVAudioPlayerNode?
     private var transportHandler: (@Sendable (TransportUpdate) -> Void)?
+    private var stoppedHandler: (@Sendable () -> Void)?
+    private var observers: [NSObjectProtocol] = []
 
     public init() {}
 
@@ -38,6 +40,12 @@ public final class MetronomeAudioEngine: @unchecked Sendable {
 
     public func setTransportHandler(_ handler: (@Sendable (TransportUpdate) -> Void)?) {
         lock.withLock { transportHandler = handler }
+    }
+
+    /// Called when the system stops the click (an interruption such as a call, or an engine
+    /// that can't come back after a route change), so the UI doesn't keep showing Stop in silence.
+    public func setStoppedHandler(_ handler: (@Sendable () -> Void)?) {
+        lock.withLock { stoppedHandler = handler }
     }
 
     public func configure(_ state: MetronomeState) {
@@ -50,9 +58,11 @@ public final class MetronomeAudioEngine: @unchecked Sendable {
         lock.withLock { isBackground = value }
     }
 
-    public func start(with state: MetronomeState) {
+    /// Returns whether the click is running afterwards.
+    @discardableResult
+    public func start(with state: MetronomeState) -> Bool {
         let alreadyRunning = lock.withLock { running }
-        if alreadyRunning { return }
+        if alreadyRunning { return true }
 
         AudioSessionCoordinator.configureForPlayback()
 
@@ -81,11 +91,14 @@ public final class MetronomeAudioEngine: @unchecked Sendable {
                 self.audioEngine = engine
                 self.sourceNode = node
             }
+            observeSystemStops(of: engine)
+            return true
         } catch {
             lock.withLock {
                 running = false
                 activeScheduler?.stop()
             }
+            return false
         }
     }
 
@@ -103,6 +116,7 @@ public final class MetronomeAudioEngine: @unchecked Sendable {
     }
 
     public func stop() {
+        removeObservers()
         let engineToStop: AVAudioEngine? = lock.withLock {
             guard running else { return nil }
             running = false
@@ -115,6 +129,58 @@ public final class MetronomeAudioEngine: @unchecked Sendable {
             return e
         }
         engineToStop?.stop()
+    }
+
+    // MARK: - System stops
+
+    private func observeSystemStops(of engine: AVAudioEngine) {
+        removeObservers()
+        let center = NotificationCenter.default
+        // A route change (headphones in or out, the Tuner taking the session for recording)
+        // stops the engine; its graph survives, so starting it again resumes the click.
+        let config = center.addObserver(
+            forName: .AVAudioEngineConfigurationChange,
+            object: engine,
+            queue: .main
+        ) { [weak self] _ in
+            guard let self else { return }
+            let current = self.lock.withLock { self.running ? self.audioEngine : nil }
+            guard let current, current === engine, !current.isRunning else { return }
+            do {
+                try current.start()
+            } catch {
+                self.stopForSystem()
+            }
+        }
+        let interruption = center.addObserver(
+            forName: AVAudioSession.interruptionNotification,
+            object: AVAudioSession.sharedInstance(),
+            queue: .main
+        ) { [weak self] note in
+            guard let raw = note.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt,
+                  AVAudioSession.InterruptionType(rawValue: raw) == .began else { return }
+            self?.stopForSystem()
+        }
+        lock.withLock { observers = [config, interruption] }
+    }
+
+    private func removeObservers() {
+        let old: [NSObjectProtocol] = lock.withLock {
+            let list = observers
+            observers.removeAll()
+            return list
+        }
+        for observer in old {
+            NotificationCenter.default.removeObserver(observer)
+        }
+    }
+
+    private func stopForSystem() {
+        let wasRunning = lock.withLock { running }
+        guard wasRunning else { return }
+        stop()
+        let handler = lock.withLock { stoppedHandler }
+        handler?()
     }
 
     public func previewVoice(id: String, vol: Double, noteAudio: NoteAudio) {

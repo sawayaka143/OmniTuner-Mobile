@@ -32,7 +32,6 @@ public final class MetronomeScheduler {
     public private(set) var isPlaying = false
 
     private var dirty = false
-    private var bpmPending = false
     private var barCount = 0
     private var patternPos = 0
     private var barBase = 0.0
@@ -40,6 +39,14 @@ public final class MetronomeScheduler {
     private var anchorB = 0.0
     private var spb: Double = 60.0 / defaultMetronomeState.bpm
     private var rampStartBpm: Double = defaultMetronomeState.bpm
+    /// The bar the ramp counts from: 0 at start, the next bar after a tempo or ramp edit.
+    private var rampStartBar = 0
+    /// The beat of the latest event handed out by `tick`. Already-scheduled clicks can't move,
+    /// so a tempo change is anchored no earlier than this.
+    private var lastScheduledBeat = -Double.infinity
+    /// The bar before the current one, still sounding while `tick` has already moved on to the
+    /// next bar inside the lookahead. The transport reports it until the new bar starts.
+    private var previousBar: (start: Double, barCount: Int, patternPos: Int, barActive: Bool)?
     private var inCountIn = false
     private var barEvents: [BarEvent] = []
     private var nextIdx = 0
@@ -55,7 +62,15 @@ public final class MetronomeScheduler {
     public func configure(_ state: MetronomeState) {
         if state.bpm != config.bpm {
             config.bpm = state.bpm
-            if isPlaying { bpmPending = true } else { spb = 60.0 / state.bpm }
+            if isPlaying {
+                // Heard at once (from the next click not yet scheduled), not at the end of the
+                // bar, which at slow tempos is seconds away. A running ramp restarts from here.
+                retempo(state.bpm)
+                rampStartBpm = state.bpm
+                rampStartBar = barCount + 1
+            } else {
+                spb = 60.0 / state.bpm
+            }
         }
         if state.masterVol != config.masterVol {
             config.masterVol = state.masterVol
@@ -77,7 +92,19 @@ public final class MetronomeScheduler {
             config.countIn = state.countIn
         }
         if state.ramp != config.ramp {
+            let wasEnabled = config.ramp.enabled
             config.ramp = state.ramp
+            if isPlaying {
+                if state.ramp.enabled {
+                    // Ramp from the tempo playing now, over the bars still to come.
+                    rampStartBpm = 60.0 / spb
+                    rampStartBar = barCount + 1
+                } else if wasEnabled {
+                    // Back to the set tempo rather than staying wherever the ramp had got to.
+                    retempo(config.bpm)
+                    rampStartBpm = config.bpm
+                }
+            }
         }
     }
 
@@ -85,10 +112,12 @@ public final class MetronomeScheduler {
         let now = now ?? clock()
         if isPlaying { return }
         dirty = false
-        bpmPending = false
         model = meterModel(numerator: config.timeSignature.numerator, denominator: config.timeSignature.denominator)
         spb = 60.0 / config.bpm
         rampStartBpm = config.bpm
+        rampStartBar = 0
+        lastScheduledBeat = -Double.infinity
+        previousBar = nil
         inCountIn = config.countIn
         barCount = inCountIn ? -1 : 0
         patternPos = 0
@@ -109,10 +138,23 @@ public final class MetronomeScheduler {
     public func getTransport(now: Double? = nil) -> TransportSnapshot? {
         guard isPlaying else { return nil }
         let now = now ?? clock()
-        let barStart = anchorT + (barBase - anchorB) * spb
+        let barStart = timeOf(barBase)
+        if now < barStart, let prev = previousBar, barStart > prev.start {
+            let progress = min(1.0, max(0.0, (now - prev.start) / (barStart - prev.start)))
+            return TransportSnapshot(
+                progress: progress,
+                barIndex: prev.barCount,
+                patternPos: prev.patternPos,
+                beatsPerBar: model.beatsPerBar,
+                pulsesPerBar: model.numerator,
+                pulsesPerBeat: model.divisionsPerBeat,
+                barActive: prev.barActive,
+                countIn: prev.barCount < 0,
+                bpm: Int(60.0 / spb)
+            )
+        }
         let dur = Double(model.beatsPerBar) * spb
         let progress = min(1.0, max(0.0, (now - barStart) / dur))
-        let barActive = barCount < 0 || (patternPos < config.barPattern.count && config.barPattern[patternPos] == 1)
         return TransportSnapshot(
             progress: progress,
             barIndex: barCount,
@@ -120,7 +162,7 @@ public final class MetronomeScheduler {
             beatsPerBar: model.beatsPerBar,
             pulsesPerBar: model.numerator,
             pulsesPerBeat: model.divisionsPerBeat,
-            barActive: barActive,
+            barActive: currentBarActive,
             countIn: barCount < 0,
             bpm: Int(60.0 / spb)
         )
@@ -144,6 +186,7 @@ public final class MetronomeScheduler {
             let t = timeOf(barBase + event.beats)
             if t > horizon { break }
             nextIdx += 1
+            lastScheduledBeat = barBase + event.beats
             if t >= now - 0.01 {
                 if let spec = soundFor(event), spec.vol > 0.002 {
                     due.append(
@@ -159,6 +202,17 @@ public final class MetronomeScheduler {
             }
         }
         return due
+    }
+
+    private var currentBarActive: Bool {
+        barCount < 0 || (patternPos < config.barPattern.count && config.barPattern[patternPos] == 1)
+    }
+
+    /// Switches to `bpm` from the current moment, or from the last click already scheduled if
+    /// that lies ahead, so no scheduled click moves and none comes out of order.
+    private func retempo(_ bpm: Double) {
+        let beatNow = anchorB + (clock() - anchorT) / spb
+        setSpbAt(bpm: bpm, atBeat: max(beatNow, lastScheduledBeat))
     }
 
     private func timeOf(_ beat: Double) -> Double {
@@ -177,13 +231,14 @@ public final class MetronomeScheduler {
         guard config.ramp.enabled, !inCountIn, barCount >= 0 else { return }
         let bars = config.ramp.bars
         let targetBpm = config.ramp.targetBpm
-        let progress = min(1.0, max(0.0, Double(barCount) / Double(max(1, bars))))
+        let progress = min(1.0, max(0.0, Double(barCount - rampStartBar) / Double(max(1, bars))))
         let effBpm = rampStartBpm + (targetBpm - rampStartBpm) * progress
         setSpbAt(bpm: effBpm, atBeat: barBase)
     }
 
     private func advanceBar() {
         let finishedBeats = model.beatsPerBar
+        previousBar = (start: timeOf(barBase), barCount: barCount, patternPos: patternPos, barActive: currentBarActive)
         if dirty {
             dirty = false
             model = meterModel(numerator: config.timeSignature.numerator, denominator: config.timeSignature.denominator)
@@ -195,11 +250,6 @@ public final class MetronomeScheduler {
             patternPos = 0
         } else {
             patternPos = (patternPos + 1) % max(1, config.barPattern.count)
-        }
-        if bpmPending {
-            bpmPending = false
-            rampStartBpm = config.bpm
-            setSpbAt(bpm: config.bpm, atBeat: barBase)
         }
         applyRampStep()
         buildBar()

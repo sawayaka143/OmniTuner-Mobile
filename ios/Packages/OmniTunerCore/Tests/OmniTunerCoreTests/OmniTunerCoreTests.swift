@@ -487,6 +487,77 @@ struct OmniTunerCoreTests {
         scheduler.stop()
     }
 
+    /// Runs the scheduler in 10 ms steps and returns the click times it hands out.
+    private func runScheduler(
+        _ scheduler: MetronomeScheduler,
+        now: inout Double,
+        until end: Double,
+        onStep: (Double) -> Void = { _ in }
+    ) -> [Double] {
+        var times: [Double] = []
+        while now < end {
+            onStep(now)
+            times += scheduler.tick(lookaheadSeconds: MetronomeScheduler.lookaheadVisibleS, now: now)
+                .filter { $0.layer == "meter" }
+                .map(\.time)
+            now += 0.01
+        }
+        return times
+    }
+
+    @Test func schedulerTempoChangeIsHeardBeforeTheBarEnds() {
+        var now = 0.0
+        let scheduler = MetronomeScheduler { now }
+        var state = defaultMetronomeState
+        state.bpm = 20.0 // 3 s a beat, 12 s a bar
+        scheduler.configure(state)
+        scheduler.start(now: now)
+        _ = runScheduler(scheduler, now: &now, until: 0.5)
+        state.bpm = 120.0
+        scheduler.configure(state)
+        let times = runScheduler(scheduler, now: &now, until: 3.0)
+        // The next clicks come half a second apart now, long before the 12 s bar is over.
+        #expect(times.count >= 4)
+        if times.count >= 2 {
+            #expect(abs((times[1] - times[0]) - 0.5) < 0.01)
+        }
+        #expect(times == times.sorted())
+    }
+
+    @Test func schedulerRampOffReturnsToSetTempo() {
+        var now = 0.0
+        let scheduler = MetronomeScheduler { now }
+        var state = defaultMetronomeState
+        state.bpm = 60.0
+        state.ramp = TempoRamp(enabled: true, targetBpm: 240.0, bars: 1)
+        scheduler.configure(state)
+        scheduler.start(now: now)
+        _ = runScheduler(scheduler, now: &now, until: 8.0)
+        state.ramp.enabled = false
+        scheduler.configure(state)
+        let times = runScheduler(scheduler, now: &now, until: 14.0)
+        let gaps = zip(times.dropFirst(), times).map { $0 - $1 }
+        #expect(gaps.last.map { abs($0 - 1.0) < 0.01 } == true)
+    }
+
+    @Test func schedulerTransportFollowsTheSoundingBar() {
+        var now = 0.0
+        let scheduler = MetronomeScheduler { now }
+        var state = defaultMetronomeState
+        state.bpm = 800.0 // bar of 0.3 s, shorter than three lookaheads
+        scheduler.configure(state)
+        scheduler.start(now: now)
+        var beatsSeen = Set<Int>()
+        _ = runScheduler(scheduler, now: &now, until: 0.37) { t in
+            _ = scheduler.tick(lookaheadSeconds: MetronomeScheduler.lookaheadVisibleS, now: t)
+            if let snap = scheduler.getTransport(now: t), snap.barIndex == 0, t >= MetronomeScheduler.startDelayS {
+                beatsSeen.insert(min(3, Int(snap.progress * 4)))
+            }
+        }
+        // Every beat of the first bar shows, the last one included.
+        #expect(beatsSeen == [0, 1, 2, 3])
+    }
+
     @Test func metronomeVoicesAndNoteSynthRender() {
         for option in MetronomeVoices.options {
             let pcm = MetronomeVoices.render(id: option.id, sampleRate: 48000.0, velocity: 0.8)

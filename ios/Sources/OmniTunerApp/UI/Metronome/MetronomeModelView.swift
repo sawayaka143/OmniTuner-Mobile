@@ -71,7 +71,8 @@ public final class MetronomeModelView {
         engine.configure(container.metronome.value)
         engine.setTransportHandler { [weak self] update in
             Task { @MainActor [weak self] in
-                guard let self else { return }
+                // An update already queued when Stop was pressed must not relight a beat dot.
+                guard let self, self.isPlaying else { return }
                 self.barIndex = update.barIndex
                 self.patternPos = update.patternPos
                 self.progress = update.progress
@@ -79,6 +80,11 @@ public final class MetronomeModelView {
                 self.barActive = update.barActive
                 self.pulsesPerBar = update.pulsesPerBar
                 self.pulsesPerBeat = update.pulsesPerBeat
+            }
+        }
+        engine.setStoppedHandler { [weak self] in
+            Task { @MainActor [weak self] in
+                self?.stop()
             }
         }
     }
@@ -104,7 +110,7 @@ public final class MetronomeModelView {
         } else {
             let current = container.metronome.value
             engine.configure(current)
-            engine.start(with: current)
+            guard engine.start(with: current) else { return }
             isPlaying = true
             #if canImport(UIKit)
             UIApplication.shared.isIdleTimerDisabled = true
