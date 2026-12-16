@@ -32,19 +32,39 @@ public struct ChordFinderScreen: View {
                     }
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .background(palette.paper.ignoresSafeArea())
+                .background(palette.groupedPage.ignoresSafeArea())
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar(isLandscape ? .hidden : .visible, for: .navigationBar)
             }
             .toolbar {
+                ToolbarItem(placement: .principal) {
+                    if ui.tab == .voicings {
+                        ToolbarTitlePicker(
+                            caption: ui.library.instrument.label,
+                            value: ui.library.tuning.label
+                        ) {
+                            tuningSheet = true
+                        }
+                    } else {
+                        Text("Key Finder")
+                            .font(.headline)
+                            .foregroundStyle(palette.ink)
+                    }
+                }
                 if ui.tab == .voicings && ui.results != nil {
                     ToolbarItem(placement: .topBarTrailing) {
                         moreMenu(ui: ui)
                     }
-                    ToolbarSpacer(.fixed, placement: .topBarTrailing)
+                }
+                if ui.tab == .voicings {
+                    ToolbarItem(placement: .topBarTrailing) {
+                        Button("Chord options", systemImage: "slider.horizontal.3") {
+                            optionsSheet = true
+                        }
+                    }
                 }
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button("Settings", systemImage: "gearshape.fill", action: onOpenSettings)
+                    Button("Settings", systemImage: "gearshape", action: onOpenSettings)
                 }
             }
         }
@@ -87,7 +107,7 @@ public struct ChordFinderScreen: View {
                 }
             }
             .padding(.horizontal, 16)
-            .padding(.top, 4)
+            .padding(.top, 8)
             .padding(.bottom, 16)
         }
     }
@@ -195,33 +215,33 @@ public struct ChordFinderScreen: View {
 
     @ViewBuilder
     private func voicingsContent(ui: ChordFinderUiState, landscape: Bool) -> some View {
-        HStack(spacing: 12) {
-                    TuningHeaderPicker(instrument: ui.library.instrument, tuning: ui.library.tuning) {
-                        tuningSheet = true
-                    }
-                    Spacer()
-                    OptionsButton(label: "Chord options") {
-                        optionsSheet = true
-                    }
-                    if landscape {
-                        LandscapeSettingsButton(action: onOpenSettings)
-                    }
+        if landscape {
+            HStack(spacing: 12) {
+                TuningHeaderPicker(instrument: ui.library.instrument, tuning: ui.library.tuning) {
+                    tuningSheet = true
                 }
+                Spacer()
+                OptionsButton(label: "Chord options") {
+                    optionsSheet = true
+                }
+                LandscapeSettingsButton(action: onOpenSettings)
+            }
+        }
 
-                TextField("C, G, Am, F", text: Binding(
-                    get: { ui.progressionInput },
-                    set: { model.setProgressionInput($0) }
-                ))
-                .textInputAutocapitalization(.never)
-                .autocorrectionDisabled()
-                .submitLabel(.go)
-                .onSubmit { model.generate() }
-                .padding(.horizontal, 14)
-                .padding(.vertical, 12)
-                .background(
-                    RoundedRectangle(cornerRadius: 12, style: .continuous)
-                        .fill(palette.paper)
-                )
+        TextField("C, G, Am, F", text: Binding(
+            get: { ui.progressionInput },
+            set: { model.setProgressionInput($0) }
+        ))
+        .textInputAutocapitalization(.never)
+        .autocorrectionDisabled()
+        .submitLabel(.go)
+        .onSubmit { model.generate() }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 12)
+        .background(
+            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                .fill(palette.controlFill)
+        )
 
                 if !landscape {
                     HStack {
@@ -247,7 +267,7 @@ public struct ChordFinderScreen: View {
                                     .foregroundStyle(selected ? palette.onAccent : palette.ink)
                                     .padding(.horizontal, 10)
                                     .padding(.vertical, 6)
-                                    .background(Capsule(style: .continuous).fill(selected ? palette.accent : palette.paper))
+                                    .background(Capsule(style: .continuous).fill(selected ? palette.accent : palette.controlFill))
                             }
                             .buttonStyle(.plain)
                         }
@@ -264,7 +284,8 @@ public struct ChordFinderScreen: View {
                             .font(.subheadline.weight(.semibold))
                             .frame(maxWidth: .infinity)
                     }
-                    .buttonStyle(.glass)
+                    .buttonStyle(.bordered)
+                    .tint(palette.ink)
                     .controlSize(.large)
 
                     Button(action: model.generate) {
@@ -272,7 +293,7 @@ public struct ChordFinderScreen: View {
                             .font(.subheadline.weight(.semibold))
                             .frame(maxWidth: .infinity)
                     }
-                    .buttonStyle(.glassProminent)
+                    .buttonStyle(.borderedProminent)
                     .tint(palette.accent)
                     .controlSize(.large)
                     .disabled(ui.progressionCount.total == 0)
@@ -296,7 +317,7 @@ public struct ChordFinderScreen: View {
         .padding(.vertical, 12)
         .background(
             RoundedRectangle(cornerRadius: 12, style: .continuous)
-                .fill(palette.paper)
+                .fill(palette.controlFill)
         )
 
         Text("\(ui.keyAnalysis.count.readable) of \(ui.keyAnalysis.count.total) chords recognized")
@@ -321,7 +342,7 @@ public struct ChordFinderScreen: View {
                         Label("Play all", systemImage: "play.fill")
                             .font(.subheadline.weight(.semibold))
                     }
-                    .buttonStyle(.glassProminent)
+                    .buttonStyle(.borderedProminent)
                     .tint(palette.accent)
                     .controlSize(.small)
                 }
@@ -357,7 +378,7 @@ public struct ChordFinderScreen: View {
                     Label("Play all", systemImage: "play.fill")
                         .font(.subheadline.weight(.semibold))
                 }
-                .buttonStyle(.glassProminent)
+                .buttonStyle(.borderedProminent)
                 .tint(palette.accent)
                 .controlSize(.small)
                 .disabled((results?.chords.isEmpty ?? true))
@@ -450,7 +471,7 @@ private struct ChordResultCard: View {
                                     .font(.subheadline.weight(.bold))
                                     .foregroundStyle(palette.ink)
                                     .frame(width: Self.headerButton, height: Self.headerButton)
-                                    .background(Circle().fill(palette.paper))
+                                    .background(Circle().fill(palette.controlFill))
                             }
                             .buttonStyle(.plain)
                             .disabled(clamped == 0)
@@ -468,7 +489,7 @@ private struct ChordResultCard: View {
                                     .font(.subheadline.weight(.bold))
                                     .foregroundStyle(palette.ink)
                                     .frame(width: Self.headerButton, height: Self.headerButton)
-                                    .background(Circle().fill(palette.paper))
+                                    .background(Circle().fill(palette.controlFill))
                             }
                             .buttonStyle(.plain)
                             .disabled(clamped >= entry.shapes.count - 1)
@@ -526,7 +547,7 @@ private struct ChordResultCard: View {
                             }
                             .padding(12)
                             .frame(maxWidth: .infinity, alignment: .leading)
-                            .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(palette.paper))
+                            .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(palette.controlFill))
                         }
                     }
                 } else {
@@ -632,6 +653,7 @@ private struct ChordOptionsSheet: View {
                 ) {
                     LabeledContent("Shapes per chord", value: "\(settings.voicingCount)")
                 }
+                .stepperHaptics(trigger: settings.voicingCount)
             }
 
             Section("Display") {

@@ -7,6 +7,7 @@ import UIKit
 public struct MetronomeScreen: View {
     @Environment(\.omniPalette) private var palette
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     @Bindable var model: MetronomeModelView
     let onOpenSettings: () -> Void
@@ -42,24 +43,52 @@ public struct MetronomeScreen: View {
         NavigationStack {
             GeometryReader { geo in
                 let isLandscape = geo.size.width > geo.size.height
-                PedalPanel {
+                Group {
                     if isLandscape {
                         landscapeBody(ui: ui)
                     } else {
                         portraitBody(ui: ui)
                     }
                 }
-                .padding(.horizontal, 16)
-                .padding(.top, isLandscape ? 12 : 4)
-                .padding(.bottom, 12)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .background(palette.paper.ignoresSafeArea())
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar(isLandscape ? .hidden : .visible, for: .navigationBar)
             }
             .toolbar {
+                ToolbarItem(placement: .topBarLeading) {
+                    Button {
+                        meterSheet = true
+                    } label: {
+                        HStack(spacing: 3) {
+                            Text("\(ui.state.timeSignature.numerator)/\(ui.state.timeSignature.denominator)")
+                                .font(.subheadline.weight(.semibold).monospacedDigit())
+                            Image(systemName: "chevron.down")
+                                .font(.system(size: 10, weight: .bold))
+                                .foregroundStyle(palette.mutedLabel)
+                        }
+                    }
+                    .tint(palette.ink)
+                    .accessibilityLabel("Time signature \(ui.state.timeSignature.numerator) over \(ui.state.timeSignature.denominator)")
+                }
+
+                ToolbarItem(placement: .principal) {
+                    ToolbarTitlePicker(
+                        caption: "Preset",
+                        value: ui.presets.first(where: { $0.state == ui.state })?.name ?? "Custom"
+                    ) {
+                        presetsSheet = true
+                    }
+                }
+
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button("Settings", systemImage: "gearshape.fill", action: onOpenSettings)
+                    Button("Metronome options", systemImage: "slider.horizontal.3") {
+                        optionsSheet = true
+                    }
+                }
+
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button("Settings", systemImage: "gearshape", action: onOpenSettings)
                 }
             }
         }
@@ -78,7 +107,7 @@ public struct MetronomeScreen: View {
             }
         }
         .onChange(of: BeatPulseKey(isPlaying: ui.isPlaying, barIndex: ui.barIndex, beat: beat)) { _, key in
-            guard key.isPlaying, key.beat >= 0 else {
+            guard key.isPlaying, key.beat >= 0, !reduceMotion else {
                 bpmScale = 1.0
                 return
             }
@@ -130,29 +159,25 @@ public struct MetronomeScreen: View {
 
     private func portraitBody(ui: MetronomeUiState) -> some View {
         VStack(spacing: 0) {
-            headerRow(ui: ui, includeDots: false, includeSettings: false)
-                .padding(.horizontal, 16)
-                .padding(.top, 16)
-
-            Spacer(minLength: 8)
+            Spacer(minLength: 16)
 
             beatDots(ui: ui)
-                .padding(.bottom, 14)
+                .padding(.bottom, 18)
 
             tempoCluster(
                 ui: ui,
-                wheelHeight: 180,
+                wheelHeight: 184,
                 centerSize: 34,
                 compactScale: 2.05,
                 pitch: 40,
                 isLandscape: false
             )
 
-            Spacer(minLength: 8)
+            Spacer(minLength: 12)
 
             tapPad(compact: false)
 
-            Spacer(minLength: 14)
+            Spacer(minLength: 16)
 
             Button {
                 togglePlayback(ui: ui)
@@ -164,7 +189,7 @@ public struct MetronomeScreen: View {
             .buttonStyle(.glassProminent)
             .tint(palette.accent)
             .controlSize(.large)
-            .padding(.horizontal, 16)
+            .padding(.horizontal, 20)
             .padding(.bottom, 16)
         }
     }
@@ -305,8 +330,8 @@ public struct MetronomeScreen: View {
                             : palette.hairline
                     )
                     .frame(width: size, height: size)
-                    .scaleEffect(isCurrent ? 1.25 : 1.0)
-                    .animation(.spring(response: 0.18, dampingFraction: 0.7), value: currentBeat)
+                    .scaleEffect(isCurrent && !reduceMotion ? 1.25 : 1.0)
+                    .animation(reduceMotion ? nil : .spring(response: 0.18, dampingFraction: 0.7), value: currentBeat)
             }
         }
         .fixedSize()
@@ -540,6 +565,7 @@ private struct MeterPickerSheet: View {
                 ) {
                     LabeledContent("Beats", value: "\(state.timeSignature.numerator)")
                 }
+                .stepperHaptics(trigger: state.timeSignature.numerator)
 
                 HStack {
                     Text("Note value")
@@ -632,25 +658,26 @@ private struct MetronomeOptionsSheet: View {
                 ) {
                     LabeledContent("Pulses per beat", value: "\(state.divisionsPerBeat)")
                 }
+                .stepperHaptics(trigger: state.divisionsPerBeat)
 
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 8) {
                         ForEach(subdivisions) { opt in
                             let active = state.divisionsPerBeat == opt.n
-                            if active {
-                                Button(opt.shortLabel) {
-                                    model.setDivisionsPerBeat(opt.n)
-                                }
-                                .buttonStyle(.glassProminent)
-                                .tint(palette.accent)
-                                .controlSize(.small)
-                            } else {
-                                Button(opt.shortLabel) {
-                                    model.setDivisionsPerBeat(opt.n)
-                                }
-                                .buttonStyle(.glass)
-                                .controlSize(.small)
+                            Button {
+                                model.setDivisionsPerBeat(opt.n)
+                            } label: {
+                                Text(opt.shortLabel)
+                                    .font(.subheadline.weight(.semibold))
+                                    .foregroundStyle(active ? palette.onAccent : palette.ink)
+                                    .padding(.horizontal, 12)
+                                    .padding(.vertical, 7)
+                                    .background(
+                                        Capsule(style: .continuous)
+                                            .fill(active ? palette.accent : palette.controlFill)
+                                    )
                             }
+                            .buttonStyle(.plain)
                         }
                     }
                     .padding(.vertical, 2)
@@ -662,20 +689,20 @@ private struct MetronomeOptionsSheet: View {
                     HStack(spacing: 8) {
                         ForEach(patternPresets, id: \.label) { preset in
                             let active = state.barPattern == preset.bars
-                            if active {
-                                Button(preset.label) {
-                                    model.setBarPattern(preset.bars)
-                                }
-                                .buttonStyle(.glassProminent)
-                                .tint(palette.accent)
-                                .controlSize(.small)
-                            } else {
-                                Button(preset.label) {
-                                    model.setBarPattern(preset.bars)
-                                }
-                                .buttonStyle(.glass)
-                                .controlSize(.small)
+                            Button {
+                                model.setBarPattern(preset.bars)
+                            } label: {
+                                Text(preset.label)
+                                    .font(.subheadline.weight(.semibold))
+                                    .foregroundStyle(active ? palette.onAccent : palette.ink)
+                                    .padding(.horizontal, 12)
+                                    .padding(.vertical, 7)
+                                    .background(
+                                        Capsule(style: .continuous)
+                                            .fill(active ? palette.accent : palette.controlFill)
+                                    )
                             }
+                            .buttonStyle(.plain)
                         }
                     }
                     .padding(.vertical, 2)
@@ -698,6 +725,7 @@ private struct MetronomeOptionsSheet: View {
                 ) {
                     LabeledContent("Bars in cycle", value: "\(state.barPattern.count)")
                 }
+                .stepperHaptics(trigger: state.barPattern.count)
 
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 42), spacing: 8)], spacing: 8) {
                     ForEach(state.barPattern.indices, id: \.self) { idx in
@@ -709,13 +737,13 @@ private struct MetronomeOptionsSheet: View {
                             model.setBarPattern(pat)
                         } label: {
                             Text("\(idx + 1)")
-                                .font(.subheadline.weight(.semibold))
+                                .font(.subheadline.weight(.semibold).monospacedDigit())
                                 .foregroundStyle(on ? palette.onAccent : .secondary)
                                 .frame(maxWidth: .infinity)
-                                .frame(height: 36)
+                                .frame(minHeight: 40)
                                 .background(
                                     RoundedRectangle(cornerRadius: 10, style: .continuous)
-                                        .fill(on ? palette.accent : Color.secondary.opacity(0.15))
+                                        .fill(on ? palette.accent : palette.controlFill)
                                 )
                                 .overlay(
                                     RoundedRectangle(cornerRadius: 10, style: .continuous)
@@ -744,6 +772,7 @@ private struct MetronomeOptionsSheet: View {
                     ) {
                         LabeledContent("Cross-beats per bar", value: "\(state.poly.events)")
                     }
+                    .stepperHaptics(trigger: state.poly.events)
 
                     Toggle("Accent first pulse", isOn: Binding(
                         get: { state.poly.accentFirst },
@@ -773,6 +802,7 @@ private struct MetronomeOptionsSheet: View {
                     ) {
                         LabeledContent("Target BPM", value: "\(Int(state.ramp.targetBpm.rounded()))")
                     }
+                    .stepperHaptics(trigger: Int(state.ramp.targetBpm.rounded()))
 
                     Stepper(
                         value: Binding(
@@ -783,16 +813,25 @@ private struct MetronomeOptionsSheet: View {
                     ) {
                         LabeledContent("Over bars", value: "\(state.ramp.bars)")
                     }
+                    .stepperHaptics(trigger: state.ramp.bars)
                 }
             }
 
             Section("Sounds & volume") {
                 VStack(alignment: .leading, spacing: 4) {
                     LabeledContent("Master volume", value: "\(Int((state.masterVol * 100).rounded()))%")
-                    Slider(value: Binding(
-                        get: { state.masterVol },
-                        set: { model.setMasterVolume($0) }
-                    ), in: 0...1)
+                    Slider(
+                        value: Binding(
+                            get: { state.masterVol },
+                            set: { model.setMasterVolume($0) }
+                        ),
+                        in: 0...1,
+                        step: 0.05
+                    ) {
+                        Text("Master volume")
+                    } tick: { value in
+                        SliderTick(value)
+                    }
                 }
 
                 ForEach(SoundSlot.allCases) { slot in
@@ -810,10 +849,18 @@ private struct MetronomeOptionsSheet: View {
                             }
                         }
                         .pickerStyle(.menu)
-                        Slider(value: Binding(
-                            get: { role.vol },
-                            set: { model.setSlotVolume(slot: slot, volume: $0) }
-                        ), in: 0...1)
+                        Slider(
+                            value: Binding(
+                                get: { role.vol },
+                                set: { model.setSlotVolume(slot: slot, volume: $0) }
+                            ),
+                            in: 0...1,
+                            step: 0.05
+                        ) {
+                            Text("\(slot.rawValue) volume")
+                        } tick: { value in
+                            SliderTick(value)
+                        }
                     }
                 }
             }

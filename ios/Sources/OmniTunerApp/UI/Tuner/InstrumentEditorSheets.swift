@@ -184,6 +184,7 @@ public struct InstrumentEditorSheet: View {
                     Stepper(value: $stringCount, in: minStringCount...maxStringCount) {
                         LabeledContent("Strings", value: "\(stringCount)")
                     }
+                    .stepperHaptics(trigger: stringCount)
                     .onChange(of: stringCount) { _, newCount in
                         if notes.count < newCount {
                             let fill = notes.last ?? 40
@@ -361,6 +362,7 @@ private struct StringNotesEditor: View {
                         .foregroundStyle(.secondary)
                 }
             }
+            .stepperHaptics(trigger: midi)
         }
     }
 }

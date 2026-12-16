@@ -1,6 +1,51 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "" : {
+
+    },
+    "/%lld" : {
+
+    },
+    "%@ · Apache License 2.0" : {
+
+    },
+    "%@ fingering %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ fingering %2$lld"
+          }
+        }
+      }
+    },
+    "%@|%@%@%@|" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@|%2$@%3$@%4$@|"
+          }
+        }
+      }
+    },
+    "%lld" : {
+
+    },
+    "%lld / %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld / %2$lld"
+          }
+        }
+      }
+    },
+    "%lld BPM" : {
+
+    },
     "%lld Hz" : {
       "localizations" : {
         "ru" : {
@@ -10,6 +55,63 @@
           }
         }
       }
+    },
+    "%lld of %lld chords recognized" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld of %2$lld chords recognized"
+          }
+        }
+      }
+    },
+    "%lld semitones" : {
+
+    },
+    "%lld strings · %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld strings · %2$@"
+          }
+        }
+      }
+    },
+    "%lld/%lld chords" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld/%2$lld chords"
+          }
+        }
+      }
+    },
+    "%lld%%" : {
+
+    },
+    "%lld%% diatonic coverage" : {
+
+    },
+    "+%lld" : {
+
+    },
+    "+%lld semitones" : {
+
+    },
+    "×" : {
+
+    },
+    "0" : {
+
+    },
+    "1–800" : {
+
+    },
+    "1.0 (iOS)" : {
+
     },
     "Accent color" : {
       "localizations" : {
@@ -21,6 +123,24 @@
         }
       }
     },
+    "Accent first pulse" : {
+
+    },
+    "Accidentals" : {
+
+    },
+    "Allow Microphone" : {
+
+    },
+    "Alternatives" : {
+
+    },
+    "Analyze chords" : {
+
+    },
+    "Apache License 2.0" : {
+
+    },
     "Auto" : {
       "localizations" : {
         "ru" : {
@@ -30,6 +150,18 @@
           }
         }
       }
+    },
+    "Bar mute pattern" : {
+
+    },
+    "Bars in cycle" : {
+
+    },
+    "Beats" : {
+
+    },
+    "Best match" : {
+
     },
     "Black" : {
       "localizations" : {
@@ -51,6 +183,42 @@
         }
       }
     },
+    "BPM · %@" : {
+
+    },
+    "C, G, Am, F" : {
+
+    },
+    "Cancel" : {
+
+    },
+    "Chords" : {
+
+    },
+    "Clear results" : {
+
+    },
+    "Copied tab" : {
+
+    },
+    "Copy tab" : {
+
+    },
+    "Count-in bar" : {
+
+    },
+    "Create one from the tuning picker to add custom string layouts." : {
+
+    },
+    "Cross-beats per bar" : {
+
+    },
+    "Custom" : {
+
+    },
+    "Custom instruments" : {
+
+    },
     "Cyan" : {
       "localizations" : {
         "ru" : {
@@ -71,6 +239,55 @@
         }
       }
     },
+    "Decrease BPM" : {
+
+    },
+    "Delete" : {
+
+    },
+    "Delete instrument" : {
+
+    },
+    "Delete preset" : {
+
+    },
+    "Delete tuning" : {
+
+    },
+    "Details" : {
+
+    },
+    "Detected key" : {
+
+    },
+    "Display" : {
+
+    },
+    "Dm7, G7, Cmaj7, A7" : {
+
+    },
+    "Edit" : {
+
+    },
+    "Edit instrument" : {
+
+    },
+    "Edit tuning" : {
+
+    },
+    "Enable polyrhythm" : {
+
+    },
+    "Enter a tempo between %lld and %lld BPM." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Enter a tempo between %1$lld and %2$lld BPM."
+          }
+        }
+      }
+    },
     "Frequency" : {
       "localizations" : {
         "ru" : {
@@ -81,6 +298,15 @@
         }
       }
     },
+    "Fretboard" : {
+
+    },
+    "Frets" : {
+
+    },
+    "Generate" : {
+
+    },
     "Green" : {
       "localizations" : {
         "ru" : {
@@ -90,6 +316,21 @@
           }
         }
       }
+    },
+    "Increase BPM" : {
+
+    },
+    "Instrument name" : {
+
+    },
+    "Key finder" : {
+
+    },
+    "Key: %@" : {
+
+    },
+    "Labels" : {
+
     },
     "Language" : {
       "localizations" : {
@@ -141,7 +382,11 @@
         }
       }
     },
+    "Manage custom instruments" : {
+
+    },
     "Manual" : {
+      "extractionState" : "stale",
       "localizations" : {
         "ru" : {
           "stringUnit" : {
@@ -150,6 +395,48 @@
           }
         }
       }
+    },
+    "Master volume" : {
+
+    },
+    "Metronome" : {
+
+    },
+    "Mode" : {
+
+    },
+    "More" : {
+
+    },
+    "Name" : {
+
+    },
+    "New instrument" : {
+
+    },
+    "New tuning" : {
+
+    },
+    "New tuning for %@" : {
+
+    },
+    "Next fingering" : {
+
+    },
+    "No custom instruments" : {
+
+    },
+    "No playable voicing found on this tuning." : {
+
+    },
+    "No saved presets yet." : {
+
+    },
+    "Note value" : {
+
+    },
+    "Open Settings" : {
+
     },
     "Open-source licenses" : {
       "localizations" : {
@@ -171,6 +458,9 @@
         }
       }
     },
+    "Over bars" : {
+
+    },
     "Pink" : {
       "localizations" : {
         "ru" : {
@@ -181,6 +471,9 @@
         }
       }
     },
+    "Play all" : {
+
+    },
     "Play chime" : {
       "localizations" : {
         "ru" : {
@@ -190,6 +483,24 @@
           }
         }
       }
+    },
+    "Play fingering" : {
+
+    },
+    "Play scale" : {
+
+    },
+    "Polyrhythm" : {
+
+    },
+    "Preset" : {
+
+    },
+    "Preset name" : {
+
+    },
+    "Previous fingering" : {
+
     },
     "Privacy policy" : {
       "localizations" : {
@@ -211,6 +522,12 @@
         }
       }
     },
+    "Pulses per beat" : {
+
+    },
+    "Recent" : {
+
+    },
     "Reference pitch" : {
       "localizations" : {
         "ru" : {
@@ -231,6 +548,30 @@
         }
       }
     },
+    "Root" : {
+
+    },
+    "Save" : {
+
+    },
+    "Save current setup" : {
+
+    },
+    "Save current tempo, meter, subdivisions, and voices." : {
+
+    },
+    "Save Preset" : {
+
+    },
+    "Saved presets" : {
+
+    },
+    "Scales" : {
+
+    },
+    "Set" : {
+
+    },
     "Settings" : {
       "localizations" : {
         "ru" : {
@@ -240,6 +581,9 @@
           }
         }
       }
+    },
+    "Shapes per chord" : {
+
     },
     "Show in-tune feedback" : {
       "localizations" : {
@@ -251,6 +595,9 @@
         }
       }
     },
+    "Show notes outside scale" : {
+
+    },
     "Show offset in cents instead of semitones" : {
       "localizations" : {
         "ru" : {
@@ -260,6 +607,12 @@
           }
         }
       }
+    },
+    "Shuffle" : {
+
+    },
+    "Sounds & volume" : {
+
     },
     "Standard concert pitch is 440 Hz." : {
       "localizations" : {
@@ -271,6 +624,24 @@
         }
       }
     },
+    "Start" : {
+
+    },
+    "Start from" : {
+
+    },
+    "Stop" : {
+
+    },
+    "String %lld" : {
+
+    },
+    "Strings" : {
+
+    },
+    "Subdivision" : {
+
+    },
     "System" : {
       "localizations" : {
         "ru" : {
@@ -281,6 +652,27 @@
         }
       }
     },
+    "Tap" : {
+
+    },
+    "Target BPM" : {
+
+    },
+    "Template" : {
+
+    },
+    "Tempo" : {
+
+    },
+    "Tempo (BPM)" : {
+
+    },
+    "Tempo marking %@, tap to enter BPM" : {
+
+    },
+    "Tempo ramp" : {
+
+    },
     "Theme" : {
       "localizations" : {
         "ru" : {
@@ -290,6 +682,21 @@
           }
         }
       }
+    },
+    "Timing & ramp" : {
+
+    },
+    "Tuner" : {
+
+    },
+    "Tuning meter, %lld cents" : {
+
+    },
+    "Tuning meter, no pitch detected" : {
+
+    },
+    "Tuning name" : {
+
     },
     "Version" : {
       "localizations" : {
@@ -310,6 +717,12 @@
           }
         }
       }
+    },
+    "View" : {
+
+    },
+    "Voicings" : {
+
     },
     "Yellow" : {
       "localizations" : {

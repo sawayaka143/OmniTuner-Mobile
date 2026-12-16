@@ -17,6 +17,8 @@ public struct BpmWheel: View {
     public let collapse: CGFloat
     public let centerScale: CGFloat
     public let centerColor: Color
+    public let accessibilityLabelText: String
+    public let accessibilityUnit: String
     public let onValueChange: (Int) -> Void
     public let onCenterTap: () -> Void
     public let onInteractionChange: (Bool) -> Void
@@ -30,6 +32,7 @@ public struct BpmWheel: View {
     @State private var isGestureAnimating = false
     #if canImport(UIKit)
     @State private var selectionHaptic = UISelectionFeedbackGenerator()
+    @State private var edgeHaptic = UIImpactFeedbackGenerator(style: .rigid)
     #endif
 
     public init(
@@ -41,6 +44,8 @@ public struct BpmWheel: View {
         collapse: CGFloat = 1.0,
         centerScale: CGFloat = 1.0,
         centerColor: Color,
+        accessibilityLabel: String = "Tempo",
+        accessibilityUnit: String = "BPM",
         onValueChange: @escaping (Int) -> Void,
         onCenterTap: @escaping () -> Void,
         onInteractionChange: @escaping (Bool) -> Void = { _ in }
@@ -55,6 +60,8 @@ public struct BpmWheel: View {
         self.collapse = collapse
         self.centerScale = centerScale
         self.centerColor = centerColor
+        self.accessibilityLabelText = accessibilityLabel
+        self.accessibilityUnit = accessibilityUnit
         self.onValueChange = onValueChange
         self.onCenterTap = onCenterTap
         self.onInteractionChange = onInteractionChange
@@ -103,6 +110,7 @@ public struct BpmWheel: View {
                             setInteracting(true)
                             #if canImport(UIKit)
                             selectionHaptic.prepare()
+                            edgeHaptic.prepare()
                             #endif
                         }
                         let base = dragBasePosition ?? position
@@ -161,8 +169,8 @@ public struct BpmWheel: View {
             isGestureAnimating = false
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Tempo")
-        .accessibilityValue("\(value) BPM")
+        .accessibilityLabel(accessibilityLabelText)
+        .accessibilityValue("\(value) \(accessibilityUnit)")
         .accessibilityAddTraits(.isButton)
         .accessibilityAdjustableAction { direction in
             switch direction {
@@ -191,8 +199,13 @@ public struct BpmWheel: View {
         guard row != lastTickRow else { return }
         lastTickRow = row
         #if canImport(UIKit)
-        selectionHaptic.selectionChanged()
-        selectionHaptic.prepare()
+        if row == 0 || row == maxIndex {
+            edgeHaptic.impactOccurred(intensity: 0.65)
+            edgeHaptic.prepare()
+        } else {
+            selectionHaptic.selectionChanged()
+            selectionHaptic.prepare()
+        }
         #endif
     }
 

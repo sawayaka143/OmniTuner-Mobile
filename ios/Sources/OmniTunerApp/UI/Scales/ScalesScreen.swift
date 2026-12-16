@@ -20,6 +20,11 @@ public struct ScalesScreen: View {
 
     public var body: some View {
         let ui = model.ui
+        let settings = ui.settings
+        let flats = settings.accidental == .flat
+        let scale = allScales.first { $0.id == settings.scaleId } ?? allScales[0]
+        let scaleTitle = "\(noteName(pitchClass: settings.rootPitchClass, preferFlats: flats)) \(scale.label)"
+
         NavigationStack {
             GeometryReader { geo in
                 let isLandscape = geo.size.width > geo.size.height
@@ -44,17 +49,27 @@ public struct ScalesScreen: View {
                         }
                     }
                     .padding(.horizontal, 16)
-                    .padding(.top, isLandscape ? 12 : 4)
+                    .padding(.top, isLandscape ? 12 : 8)
                     .padding(.bottom, 16)
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .background(palette.paper.ignoresSafeArea())
+                .background(palette.groupedPage.ignoresSafeArea())
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar(isLandscape ? .hidden : .visible, for: .navigationBar)
             }
             .toolbar {
+                ToolbarItem(placement: .principal) {
+                    ToolbarTitlePicker(caption: "Scale", value: scaleTitle) {
+                        scaleSheet = true
+                    }
+                }
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button("Settings", systemImage: "gearshape.fill", action: onOpenSettings)
+                    Button("Display options", systemImage: "slider.horizontal.3") {
+                        optionsSheet = true
+                    }
+                }
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button("Settings", systemImage: "gearshape", action: onOpenSettings)
                 }
             }
         }
@@ -88,21 +103,26 @@ public struct ScalesScreen: View {
         return PedalCard {
             VStack(spacing: fitted ? 10 : 14) {
                 HStack(spacing: 12) {
-                    HeaderPicker(caption: "Scale", value: title) {
-                        scaleSheet = true
-                    }
-                    Spacer(minLength: 4)
-                    TuningHeaderPicker(instrument: ui.instrument, tuning: ui.tuning) {
-                        tuningSheet = true
-                    }
                     if fitted {
+                        HeaderPicker(caption: "Scale", value: title) {
+                            scaleSheet = true
+                        }
+                        Spacer(minLength: 4)
+                        TuningHeaderPicker(instrument: ui.instrument, tuning: ui.tuning) {
+                            tuningSheet = true
+                        }
                         playButton(isPlaying: ui.isPlaying, compact: true)
-                    }
-                    OptionsButton(label: "Display options") {
-                        optionsSheet = true
-                    }
-                    if includeSettings {
-                        LandscapeSettingsButton(action: onOpenSettings)
+                        OptionsButton(label: "Display options") {
+                            optionsSheet = true
+                        }
+                        if includeSettings {
+                            LandscapeSettingsButton(action: onOpenSettings)
+                        }
+                    } else {
+                        TuningHeaderPicker(instrument: ui.instrument, tuning: ui.tuning) {
+                            tuningSheet = true
+                        }
+                        Spacer(minLength: 4)
                     }
                 }
 
@@ -136,7 +156,7 @@ public struct ScalesScreen: View {
                                     .padding(.horizontal, 6)
                                     .background(
                                         RoundedRectangle(cornerRadius: 12, style: .continuous)
-                                            .fill(isSounding ? palette.accent : palette.paper)
+                                            .fill(isSounding ? palette.accent : palette.controlFill)
                                     )
                                     .overlay(
                                         RoundedRectangle(cornerRadius: 12, style: .continuous)
@@ -211,7 +231,7 @@ public struct ScalesScreen: View {
                                             .frame(minWidth: 22)
                                             .padding(.horizontal, 8)
                                             .padding(.vertical, 6)
-                                            .background(Capsule(style: .continuous).fill(selected ? palette.accent : palette.paper))
+                                            .background(Capsule(style: .continuous).fill(selected ? palette.accent : palette.controlFill))
                                     }
                                     .buttonStyle(.plain)
                                     .id(pc)
@@ -267,7 +287,7 @@ public struct ScalesScreen: View {
                 .font(compact ? .subheadline.weight(.semibold) : .headline)
                 .frame(maxWidth: compact ? nil : .infinity)
         }
-        .buttonStyle(.glassProminent)
+        .buttonStyle(.borderedProminent)
         .tint(palette.accent)
         .controlSize(compact ? .small : .large)
     }

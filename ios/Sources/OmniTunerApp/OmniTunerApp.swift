@@ -91,7 +91,6 @@ private struct RootShellView: View {
                 )
             }
         }
-        .symbolEffect(.bounce, value: selectedTab)
         .tint(palette.accent)
         .environment(\.omniPalette, palette)
         .sheet(isPresented: $settingsOpen) {

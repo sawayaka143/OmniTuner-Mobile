@@ -176,7 +176,7 @@ public struct NeckDiagramView: View {
                 let x = fret == 0 ? indCx : fretX(fret)
                 let r = u(Self.ringRadius)
                 let rect = CGRect(x: u(x) - r, y: u(y) - r, width: r * 2, height: r * 2)
-                ctx.fill(Path(ellipseIn: rect), with: .color(palette.boardGrey))
+                ctx.fill(Path(ellipseIn: rect), with: .color(palette.groupedCard))
                 ctx.stroke(Path(ellipseIn: rect), with: .color(color), lineWidth: u(2))
 
                 let labelText = labels == .notes ? pcName(mod12(midi), flats: flats) : degreeLabels[degree]

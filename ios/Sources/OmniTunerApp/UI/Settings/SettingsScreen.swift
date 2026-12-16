@@ -122,7 +122,7 @@ public struct SettingsScreen: View {
                     )) {
                         VStack(alignment: .leading, spacing: 2) {
                             Text("Pro accuracy")
-                            Text("Show offset in cents instead of semitones")
+                            Text("Show frequency in Hz and meter scale labels")
                                 .font(.caption)
                                 .foregroundStyle(.secondary)
                         }

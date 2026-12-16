@@ -61,6 +61,10 @@ public struct FretboardView: View {
         return 28
     }
 
+    private var boardFill: Color {
+        palette.isDark ? palette.paper : palette.boardGrey
+    }
+
     private func isTappable(_ cell: FretCell?) -> Bool {
         guard let cell else { return false }
         return cell.interval != nil || showOutside
@@ -94,11 +98,11 @@ public struct FretboardView: View {
                 .frame(height: boardHeight)
                 .background(
                     RoundedRectangle(cornerRadius: 12, style: .continuous)
-                        .fill(palette.boardGrey)
+                        .fill(boardFill)
                 )
                 .overlay(
                     RoundedRectangle(cornerRadius: 12, style: .continuous)
-                        .stroke(palette.hairline, lineWidth: 1)
+                        .stroke(palette.subtleSeparator.opacity(palette.isDark ? 0.5 : 0.4), lineWidth: 0.5)
                 )
                 .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
             }
@@ -129,7 +133,7 @@ public struct FretboardView: View {
                 let cy = top + rowHeight * (CGFloat(s) + 0.5)
                 if cell.interval == nil && !showOutside {
                     let gapRect = CGRect(x: cx - radius * 0.8, y: cy - radius * 0.8, width: radius * 1.6, height: radius * 1.6)
-                    ctx.fill(Path(ellipseIn: gapRect), with: .color(palette.boardGrey))
+                    ctx.fill(Path(ellipseIn: gapRect), with: .color(boardFill))
                     drawText(ctx: &ctx, text: cell.noteName, at: CGPoint(x: cx, y: cy), color: palette.mutedLabel, bold: false)
                 } else {
                     drawNote(ctx: &ctx, cell: cell, center: CGPoint(x: cx, y: cy), radius: radius)
@@ -238,7 +242,7 @@ public struct FretboardView: View {
             if let label { drawText(ctx: &ctx, text: label, at: center, color: palette.onAccent, bold: true) }
         } else {
             let fillRect = CGRect(x: center.x - radius, y: center.y - radius, width: radius * 2, height: radius * 2)
-            ctx.fill(Path(ellipseIn: fillRect), with: .color(palette.boardGrey))
+            ctx.fill(Path(ellipseIn: fillRect), with: .color(boardFill))
             let strokeR = radius - 0.75
             let strokeRect = CGRect(x: center.x - strokeR, y: center.y - strokeR, width: strokeR * 2, height: strokeR * 2)
             ctx.stroke(Path(ellipseIn: strokeRect), with: .color(palette.ink), lineWidth: 1.5)
