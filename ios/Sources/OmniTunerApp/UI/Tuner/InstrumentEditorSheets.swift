@@ -68,7 +68,8 @@ public struct TuningEditorSheet: View {
         self.onSave = onSave
         self._name = State(initialValue: draft.name)
         self._notes = State(initialValue: draft.notes)
-        self._baseId = State(initialValue: draft.baseId)
+        // Starting from a custom tuning: no preset matches, so the picker shows "Current notes".
+        self._baseId = State(initialValue: presets.contains { $0.id == draft.baseId } ? draft.baseId : nil)
     }
 
     public var body: some View {
@@ -78,6 +79,8 @@ public struct TuningEditorSheet: View {
                 Section {
                     TextField("Tuning name", text: $name)
                         .textInputAutocapitalization(.words)
+                        // Names like DADGAD or Oud aren't words; don't let them be "corrected".
+                        .autocorrectionDisabled()
                         .onChange(of: name) { _, newValue in
                             if newValue.count > maxCustomTuningNameLength {
                                 name = String(newValue.prefix(maxCustomTuningNameLength))
@@ -96,6 +99,9 @@ public struct TuningEditorSheet: View {
                 if !presets.isEmpty {
                     Section("Start from") {
                         Picker("Preset", selection: $baseId) {
+                            if !presets.contains(where: { $0.id == draft.baseId }) {
+                                Text("Current notes").tag(String?.none)
+                            }
                             ForEach(presets) { preset in
                                 Text(preset.label).tag(Optional(preset.id))
                             }
@@ -174,6 +180,8 @@ public struct InstrumentEditorSheet: View {
                 Section {
                     TextField("Instrument name", text: $name)
                         .textInputAutocapitalization(.words)
+                        // Names like DADGAD or Oud aren't words; don't let them be "corrected".
+                        .autocorrectionDisabled()
                         .onChange(of: name) { _, newValue in
                             if newValue.count > maxCustomInstrumentNameLength {
                                 name = String(newValue.prefix(maxCustomInstrumentNameLength))

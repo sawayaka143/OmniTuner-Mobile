@@ -83,10 +83,14 @@ public final class TunerModel {
     @ObservationIgnored private var lastDisplayNoteMidi: Int? = nil
     @ObservationIgnored private var lastDisplayTargetName: String? = nil
     @ObservationIgnored private var wasTunedForDisplay = false
+    /// The tuning the tuned-string ticks and lock belong to. The library is shared with the
+    /// Chords and Scales tabs, which can switch it while the Tuner isn't looking.
+    @ObservationIgnored private var lastTuningKey = ""
 
     public init(container: AppContainer) {
         self.container = container
         self.mode = .auto
+        lastTuningKey = currentTuningKey()
         syncLowestFrequency()
         rebuildLiveStateFromLatest(now: currentUptimeMs(), allowNumericUpdate: true)
     }
@@ -124,6 +128,7 @@ public final class TunerModel {
     }
 
     public func refreshFromSettings() {
+        syncTuningIfChanged()
         rebuildLiveStateFromLatest(now: currentUptimeMs(), allowNumericUpdate: true)
     }
 
@@ -151,6 +156,7 @@ public final class TunerModel {
         startingCapture = true
         capturing = true
         captureError = nil
+        syncTuningIfChanged()
         syncLowestFrequency()
         rebuildLiveStateFromLatest(now: currentUptimeMs(), allowNumericUpdate: true)
         capture.startAsync(
@@ -255,6 +261,13 @@ public final class TunerModel {
         let instrument = container.instruments.state.instrument
         do {
             let validName = try validateTuningName(name)
+            // Two tunings of one name would show the same header over different strings.
+            let taken = container.instruments.state.catalog
+                .first { $0.instrument.id == instrument.id }?.tunings
+                .contains { $0.id != editingId && $0.label.caseInsensitiveCompare(validName) == .orderedSame } ?? false
+            if taken {
+                return "\(instrument.label) already has a tuning named \(validName)."
+            }
             let validNotes = try validateNotes(notes, expectedCount: instrument.stringCount)
             container.instruments.saveTuning(editingId: editingId, instrumentId: instrument.id, name: validName, notes: validNotes)
             resetHold(clearTuned: true)
@@ -276,6 +289,11 @@ public final class TunerModel {
     public func saveCustomInstrument(editingId: String?, name: String, stringCount: Int, notes: [Int]) -> String? {
         do {
             let validName = try validateInstrumentName(name)
+            let taken = container.instruments.state.instruments
+                .contains { $0.id != editingId && $0.label.caseInsensitiveCompare(validName) == .orderedSame }
+            if taken {
+                return "There's already an instrument named \(validName)."
+            }
             let validCount = try validateStringCount(stringCount)
             let validNotes = try validateNotes(notes, expectedCount: validCount)
             container.instruments.saveInstrument(editingId: editingId, name: validName, stringCount: validCount, notes: validNotes)
@@ -501,7 +519,24 @@ public final class TunerModel {
         resetDisplaySmoothing()
     }
 
+    private func currentTuningKey() -> String {
+        let lib = container.instruments.state
+        return "\(lib.instrument.id)|\(lib.tuning.id)|\(lib.tuning.strings.map(\.freq))"
+    }
+
+    /// Drops the tuned ticks, lock and manual string when another tab changed the tuning.
+    private func syncTuningIfChanged() {
+        let key = currentTuningKey()
+        guard key != lastTuningKey else { return }
+        lastTuningKey = key
+        resetHold(clearTuned: true)
+        let count = container.instruments.state.tuning.strings.count
+        manualIndex = min(max(0, manualIndex), max(0, count - 1))
+    }
+
     private func syncLowestFrequency() {
+        // Every tuning change made here goes through this, so the Tuner has already reset for it.
+        lastTuningKey = currentTuningKey()
         let strings = container.instruments.state.tuning.strings
         let lowest: Double?
         if mode == .manual, !strings.isEmpty {
