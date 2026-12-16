@@ -51,6 +51,8 @@ struct Frame {
     let ms: Double
     let state: PitchTrackingState
     let frequency: Double?
+    /// What the detector reported for this window, before the tracker chose.
+    let estimate: PitchEstimate
 }
 
 let noteNames = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"]
@@ -165,11 +167,29 @@ func replay(samples: [Float], sampleRate: Double, lowestFrequency: Double) -> (f
         offset += count
         frontEnd.append(buffer, count: count)
         frontEnd.withNextWindow { window in
-            _ = engine.process(window: &window, sampleRate: sampleRate, minFrequency: frontEnd.minFrequency)
-            frames.append(Frame(ms: Double(offset) / sampleRate * 1000.0, state: engine.trackingState, frequency: engine.frequency))
+            let estimate = engine.process(window: &window, sampleRate: sampleRate, minFrequency: frontEnd.minFrequency)
+            frames.append(Frame(
+                ms: Double(offset) / sampleRate * 1000.0,
+                state: engine.trackingState,
+                frequency: engine.frequency,
+                estimate: estimate
+            ))
         }
     }
     return (frames, Double(frontEnd.hopSamples) / sampleRate * 1000.0)
+}
+
+func hzCell(_ f: Double?) -> String { f.map { String(format: "%7.1f", $0) } ?? "      -" }
+
+/// Every frame, with the detector's raw reading and its tracked-pitch reading beside the shown pitch.
+func printDebug(_ frames: [Frame]) {
+    print("        ms  state    shown     raw  clarity  tracked  t.clar   level dB")
+    for f in frames {
+        let e = f.estimate
+        let level = e.inputLevel > 0 ? 20 * log10(e.inputLevel) : -120
+        print(String(format: "    %6.0f  %@  %@ %@   %5.2f  %@   %5.2f   %6.1f", f.ms, "\(f.state)".padding(toLength: 7, withPad: " ", startingAt: 0),
+                     hzCell(f.frequency), hzCell(e.frequency), e.clarity, hzCell(e.trackedFrequency), e.trackedClarity, level))
+    }
 }
 
 func printTimeline(_ frames: [Frame]) {
@@ -222,6 +242,7 @@ let usage = """
 usage: omnituner-replay <clip or folder>... [options]
   --lowest HZ        lowest string of the tuning (default 82.41, guitar low E)
   --timeline         print what the tuner showed over time for each clip
+  --debug            print every frame: shown pitch, raw detector reading, tracked reading, level
   --json FILE        write the scores as JSON
   --baseline FILE    compare with earlier scores; exit 1 on any regression
 """
@@ -229,6 +250,7 @@ usage: omnituner-replay <clip or folder>... [options]
 var paths: [String] = []
 var lowest = 82.41
 var showTimeline = false
+var showDebug = false
 var jsonOut: String?
 var baselinePath: String?
 var args = CommandLine.arguments.dropFirst().makeIterator()
@@ -236,6 +258,7 @@ while let arg = args.next() {
     switch arg {
     case "--lowest": lowest = Double(args.next() ?? "") ?? lowest
     case "--timeline": showTimeline = true
+    case "--debug": showDebug = true
     case "--json": jsonOut = args.next()
     case "--baseline": baselinePath = args.next()
     case "-h", "--help": print(usage); exit(0)
@@ -273,6 +296,10 @@ for url in clips {
             print("\n  \(name)  (\(Int(audio.sampleRate)) Hz)")
             printTimeline(run.frames)
         }
+        if showDebug {
+            print("\n  \(name)  (\(Int(audio.sampleRate)) Hz)")
+            printDebug(run.frames)
+        }
         scores[name] = score(run.frames, expectation: exp, hopMs: run.hopMs)
         order.append(name)
     } catch {
@@ -300,6 +327,21 @@ for name in order {
     }
     print(row)
 }
+
+let noteScores = order.compactMap { scores[$0] }.filter { $0.expect != "silent" && $0.expect != "?" }
+let totalShown = noteScores.map(\.shownFrames).reduce(0, +)
+let totalCorrect = noteScores.map(\.correctFrames).reduce(0, +)
+let sequences = noteScores.compactMap(\.sequenceOK)
+print(String(
+    format: "\ntotal: correct %.1f%%  octave %d  wrong %d  held %.0f ms  changes %d  false %.0f ms  order %d/%d",
+    totalShown == 0 ? 0 : 100.0 * Double(totalCorrect) / Double(totalShown),
+    noteScores.map(\.harmonicFrames).reduce(0, +),
+    noteScores.map(\.wrongFrames).reduce(0, +),
+    noteScores.map(\.heldMs).reduce(0, +),
+    noteScores.map(\.noteChanges).reduce(0, +),
+    order.compactMap { scores[$0] }.map(\.falseShownMs).reduce(0, +),
+    sequences.filter { $0 }.count, sequences.count
+))
 
 if let jsonOut {
     let encoder = JSONEncoder()

@@ -28,3 +28,7 @@ local.properties
 
 # Baseline profiles: regenerated locally by :baselineprofile, not tracked
 /app/src/*/generated/baselineProfiles/
+
+# Pitch replay recordings stay local: they can contain voices, and the repo is public
+ios/Packages/OmniTunerCore/Replay/clips/
+ios/Packages/OmniTunerCore/Replay/baseline.json
