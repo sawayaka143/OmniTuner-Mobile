@@ -535,8 +535,9 @@ public final class TunerModel {
     }
 
     private func syncLowestFrequency() {
-        // Every tuning change made here goes through this, so the Tuner has already reset for it.
-        lastTuningKey = currentTuningKey()
+        // Every path that reads the strings comes through here, so a change made on another
+        // tab is caught even before capture starts (a string tap with the mic denied).
+        syncTuningIfChanged()
         let strings = container.instruments.state.tuning.strings
         let lowest: Double?
         if mode == .manual, !strings.isEmpty {

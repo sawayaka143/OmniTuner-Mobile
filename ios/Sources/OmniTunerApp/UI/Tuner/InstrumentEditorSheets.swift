@@ -110,6 +110,9 @@ public struct TuningEditorSheet: View {
                         .onChange(of: baseId) { _, next in
                             if let preset = presets.first(where: { $0.id == next }) {
                                 notes = preset.midiNotes()
+                            } else if next == nil {
+                                // Back to "Current notes": the tuning the editor opened with.
+                                notes = draft.notes
                             }
                         }
                     }
