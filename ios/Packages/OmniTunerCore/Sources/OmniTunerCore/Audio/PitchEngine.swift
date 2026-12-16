@@ -2,7 +2,6 @@ import Foundation
 
 public final class PitchEngine {
     private let detector = PitchDetector()
-    private let gate = AdaptiveNoiseGate()
     private let tracker = PitchTracker()
 
     public var frequency: Double? { tracker.frequency }
@@ -10,34 +9,37 @@ public final class PitchEngine {
 
     public init() {}
 
+    /// Below this the input is digital silence (a muted or disconnected mic). Anything above is
+    /// analysed: whether a quiet sound is a string is decided by its spectrum, not its loudness.
+    static let digitalSilenceRms = 0.000001
+
     public func start() {
-        gate.reset()
         tracker.reset()
         tracker.markListening()
     }
 
     public func stop() {
-        gate.reset()
         tracker.reset()
         tracker.markIdle()
     }
 
     public func process(window: inout [Float], sampleRate: Double, minFrequency: Double) -> PitchEstimate {
-        let usedGate = gate.gate
         var estimate = detector.analyse(
             buffer: &window,
             sampleRate: sampleRate,
-            silenceGate: usedGate,
+            silenceGate: Self.digitalSilenceRms,
             minFrequency: minFrequency,
             trackedFrequency: tracker.trackedFrequency
         )
+        var shownIsPhantom = false
         if let raw = estimate.frequency, let track = tracker.trackedFrequency,
            Self.isPhantomSubharmonic(track: track, raw: raw, window: window, sampleRate: sampleRate) {
             estimate.trackedFrequency = nil
             estimate.trackedClarity = 0.0
+            shownIsPhantom = true
         }
-        tracker.update(estimate: estimate, gate: usedGate)
-        gate.update(rms: estimate.inputLevel, pitched: tracker.pitched)
+        let noteSnrDb = tracker.frequency.map { Self.partialsAboveNoiseDb(frequency: $0, window: window, sampleRate: sampleRate) }
+        tracker.update(estimate: estimate, noteSnrDb: noteSnrDb, shownIsPhantom: shownIsPhantom)
         return estimate
     }
 
@@ -68,6 +70,31 @@ public final class PitchEngine {
             if f < limit { sharedDb = max(sharedDb, powerDb(at: f, window: window, sampleRate: sampleRate)) }
         }
         return ownDb < sharedDb - phantomMarginDb
+    }
+
+    /// How far a note's first six partials stand above the noise right beside them, in dB.
+    /// Noise spreads over every frequency while a string's energy sits on its partials, so this
+    /// stays high long after the overall level has sunk to the room's.
+    static func partialsAboveNoiseDb(frequency: Double, window: [Float], sampleRate: Double) -> Double {
+        let binHz = sampleRate / Double(window.count)
+        let limit = min(4000.0, sampleRate * 0.45)
+        var signal = 0.0
+        var noise = 0.0
+        for h in 1...6 {
+            let f = frequency * Double(h)
+            if f + 8.0 * binHz >= limit { break }
+            signal += pow(10.0, powerDb(at: f, window: window, sampleRate: sampleRate) / 10.0)
+            var neighbours: [Double] = []
+            for offset in [4.0, 6.0, 8.0] {
+                for side in [-1.0, 1.0] {
+                    neighbours.append(powerDb(at: f + side * offset * binHz, window: window, sampleRate: sampleRate))
+                }
+            }
+            neighbours.sort()
+            noise += pow(10.0, neighbours[neighbours.count / 2] / 10.0)
+        }
+        guard signal > 0, noise > 0 else { return -100.0 }
+        return 10.0 * log10(signal / noise)
     }
 
     /// Hann-windowed Goertzel power at one frequency.

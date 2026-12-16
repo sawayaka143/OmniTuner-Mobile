@@ -39,6 +39,7 @@ struct OmniTunerCoreTests {
     @Test func decayingPluckStaysOnFundamental() {
         let engine = PitchEngine()
         engine.start()
+        listenToSilence(engine)
         let fundamental = 82.4069
         var seen: [Double] = []
         for var frame in frames(for: pluck(fundamental: fundamental, seconds: 3.0, decayPerSecond: 1.4)) {
@@ -52,6 +53,7 @@ struct OmniTunerCoreTests {
     @Test func engineLocksOnSteadyNote() {
         let engine = PitchEngine()
         engine.start()
+        listenToSilence(engine)
         let signal: [Float] = (0..<Int(Self.rate)).map {
             Float(0.2 * sin(2.0 * .pi * 196.0 * Double($0) / Self.rate))
         }
@@ -60,6 +62,13 @@ struct OmniTunerCoreTests {
         }
         #expect(engine.trackingState == .locked)
         #expect(abs((engine.frequency ?? 0) - 196.0) < 0.3)
+    }
+
+    /// The engine shows a note only after an attack, as a pluck makes out of a quiet room. Tests
+    /// whose tone starts at the first sample listen to a moment of silence first.
+    private func listenToSilence(_ engine: PitchEngine) {
+        var frame = [Float](repeating: 0, count: 4096)
+        _ = engine.process(window: &frame, sampleRate: Self.rate, minFrequency: 27.0)
     }
 
     @Test func silenceNeverLocks() {
