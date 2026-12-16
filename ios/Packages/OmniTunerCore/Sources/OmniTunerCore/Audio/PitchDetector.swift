@@ -247,8 +247,11 @@ public final class PitchDetector {
         return current
     }
 
+    // About four semitones under the lowest string: room for a badly flat string, but not for
+    // mains hum, rumble or a sub-multiple of a higher string (G3 / 3 = 65 Hz), which the recorded
+    // clips in Replay/ showed were the bulk of the wrong readings.
     public static func minFrequencyFor(lowestHz: Double?) -> Double {
-        if let lowestHz { return max(minFrequency, lowestHz * 0.6) }
+        if let lowestHz { return max(minFrequency, lowestHz * 0.8) }
         return minFrequency
     }
 
