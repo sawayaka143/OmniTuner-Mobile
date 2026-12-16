@@ -462,11 +462,15 @@ private struct ChordResultCard: View {
                     Text(entry.chord?.symbol ?? entry.token)
                         .font(.title2.weight(.bold))
                         .foregroundStyle(palette.ink)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.6)
 
                     if let badge = entry.badge {
                         Text(badge.numeral)
                             .font(.caption.weight(.bold))
                             .foregroundStyle(badgeForeground(badge.kind))
+                            .lineLimit(1)
+                            .fixedSize()
                             .padding(.horizontal, 8)
                             .padding(.vertical, 3)
                             .background(Capsule(style: .continuous).fill(badgeColor(badge.kind).opacity(0.16)))
@@ -492,9 +496,12 @@ private struct ChordResultCard: View {
                             .opacity(clamped == 0 ? 0.4 : 1)
                             .accessibilityLabel("Previous fingering")
 
+                            // Never wraps: a long chord name gives way instead (it scales down).
                             Text("\(clamped + 1) / \(entry.shapes.count)")
                                 .font(.subheadline.weight(.semibold).monospacedDigit())
                                 .foregroundStyle(palette.mutedLabel)
+                                .lineLimit(1)
+                                .fixedSize()
 
                             Button {
                                 shapeIndex = min(entry.shapes.count - 1, clamped + 1)
@@ -574,6 +581,11 @@ private struct ChordResultCard: View {
         }
         .onChange(of: entry.shapes.count) { _, newCount in
             if shapeIndex >= newCount { shapeIndex = max(0, newCount - 1) }
+        }
+        // Cards are keyed by position, so a regenerated progression (or a new tuning)
+        // would otherwise open the new chord on the old chord's fingering page.
+        .onChange(of: "\(entry.token)|\(tuning.midi)") {
+            shapeIndex = 0
         }
     }
 
