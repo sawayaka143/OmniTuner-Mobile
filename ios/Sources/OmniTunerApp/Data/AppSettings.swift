@@ -126,3 +126,68 @@ public final class PersistedStore<Value: Codable> {
         }
     }
 }
+
+// MARK: - Tolerant decoding
+//
+// Synthesized `Decodable` throws on a missing key or an unknown enum case, and `PersistedStore`
+// then falls back to the defaults for the whole struct. These initialisers read each field on its
+// own, so a setting added (or a case removed) in a later version only resets that one field.
+
+extension KeyedDecodingContainer {
+    func value<T: Decodable>(_ key: Key, or fallback: T) -> T {
+        ((try? decodeIfPresent(T.self, forKey: key)) ?? nil) ?? fallback
+    }
+}
+
+extension AppearanceSettings {
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        let d = AppearanceSettings()
+        self.init(
+            themeMode: c.value(.themeMode, or: d.themeMode),
+            accent: c.value(.accent, or: d.accent)
+        )
+    }
+}
+
+extension TunerSettings {
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        let d = TunerSettings()
+        self.init(
+            referencePitch: min(max(c.value(.referencePitch, or: d.referencePitch), referencePitchRange.lowerBound), referencePitchRange.upperBound),
+            inTuneFeedback: c.value(.inTuneFeedback, or: d.inTuneFeedback),
+            chime: c.value(.chime, or: d.chime),
+            haptics: c.value(.haptics, or: d.haptics),
+            proAccuracy: c.value(.proAccuracy, or: d.proAccuracy)
+        )
+    }
+}
+
+extension ScaleSettings {
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        let d = ScaleSettings()
+        let fretCount = c.value(.fretCount, or: d.fretCount)
+        self.init(
+            rootPitchClass: ((c.value(.rootPitchClass, or: d.rootPitchClass) % 12) + 12) % 12,
+            scaleId: c.value(.scaleId, or: d.scaleId),
+            accidental: c.value(.accidental, or: d.accidental),
+            fretCount: fretCountOptions.contains(fretCount) ? fretCount : d.fretCount,
+            labelMode: c.value(.labelMode, or: d.labelMode),
+            showOutsideScale: c.value(.showOutsideScale, or: d.showOutsideScale)
+        )
+    }
+}
+
+extension ChordSettings {
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        let d = ChordSettings()
+        self.init(
+            voicingCount: min(max(c.value(.voicingCount, or: d.voicingCount), minVoicingCount), maxVoicingCount),
+            view: c.value(.view, or: d.view),
+            labels: c.value(.labels, or: d.labels)
+        )
+    }
+}

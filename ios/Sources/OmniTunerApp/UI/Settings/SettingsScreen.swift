@@ -33,6 +33,13 @@ public struct SettingsScreen: View {
         }.withRenderingMode(.alwaysOriginal)
     }
 
+    private var appVersion: String {
+        let info = Bundle.main.infoDictionary
+        let version = info?["CFBundleShortVersionString"] as? String ?? "1.0"
+        let build = info?["CFBundleVersion"] as? String
+        return build.map { "\(version) (\($0))" } ?? version
+    }
+
     public var body: some View {
         NavigationStack {
             Form {
@@ -137,24 +144,29 @@ public struct SettingsScreen: View {
                         Text("Show in-tune feedback")
                     }
 
-                    Toggle(isOn: Binding(
-                        get: { container.tuner.value.chime },
-                        set: { next in container.tuner.update { $0.chime = next } }
-                    )) {
-                        Text("Play chime")
-                    }
+                    // The chime and the buzz are how the in-tune lock announces itself, so without it
+                    // they never fire.
+                    Group {
+                        Toggle(isOn: Binding(
+                            get: { container.tuner.value.chime },
+                            set: { next in container.tuner.update { $0.chime = next } }
+                        )) {
+                            Text("Play chime")
+                        }
 
-                    Toggle(isOn: Binding(
-                        get: { container.tuner.value.haptics },
-                        set: { next in container.tuner.update { $0.haptics = next } }
-                    )) {
-                        Text("Vibrate")
+                        Toggle(isOn: Binding(
+                            get: { container.tuner.value.haptics },
+                            set: { next in container.tuner.update { $0.haptics = next } }
+                        )) {
+                            Text("Vibrate")
+                        }
                     }
+                    .disabled(!container.tuner.value.inTuneFeedback)
                 }
 
                 Section {
                     LabeledContent {
-                        Text("1.0 (iOS)")
+                        Text(appVersion)
                     } label: {
                         Text("Version")
                     }
