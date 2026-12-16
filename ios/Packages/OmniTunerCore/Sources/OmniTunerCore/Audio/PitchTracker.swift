@@ -15,6 +15,7 @@ public final class PitchTracker {
     public static let noteChangeFrames = 2
     public static let harmonicJumpFrames = 3
     public static let harmonicToleranceCents = 40.0
+    public static let lockSpreadCents = 10.0
     public static let trackContinueClarity = 0.45
     public static let onsetRiseDb = 3.0
     public static let onsetFrames = 3
@@ -112,9 +113,19 @@ public final class PitchTracker {
         missedFrames = 0
         guard let smoothed = smoothFrequency(rawFrequency) else { return }
 
-        frequency = smoothed
         smoothedFrequency = smoothed
-        trackingState = recentLogFreqs.count >= Self.smoothingWindow ? .locked : .listening
+        // A string holds its pitch within a few cents; rumble, hum and talking glide. Show a new
+        // note only once the recent readings agree. A note already on screen stays until it fades.
+        let wasLocked = trackingState == .locked || trackingState == .holding
+        let settled = recentLogFreqs.count >= Self.smoothingWindow
+            && (recentLogFreqs.max()! - recentLogFreqs.min()!) * 1200.0 <= Self.lockSpreadCents
+        if wasLocked || settled {
+            frequency = smoothed
+            trackingState = .locked
+        } else {
+            frequency = nil
+            trackingState = .listening
+        }
     }
 
     private func handleDropout(audible: Bool) {
