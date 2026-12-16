@@ -63,3 +63,18 @@ A useful first set:
 | changes | How often the shown note changed. One note should give 0. |
 | false ms | For voice and room clips: how long the tuner showed any note. |
 | order | For two-note clips: whether both notes appeared in order. |
+
+## Other tunings
+
+`shift_clips.py` pitch-shifts every labelled clip by whole semitones and renames it with the
+shifted notes, so the same real recordings test drop D, D standard, baritone and so on. Write
+the output outside the repo (the clips contain voices), then score each shift with the lowest
+string of that tuning:
+
+```
+python3 Replay/shift_clips.py Replay/clips /tmp/shifted -5,-2,2
+.build/release/omnituner-replay /tmp/shifted/k-2 --lowest 73.42
+```
+
+Shifting also moves the guitar body's resonances, so treat a shifted clip as a stress test,
+not a recording of a retuned string.
