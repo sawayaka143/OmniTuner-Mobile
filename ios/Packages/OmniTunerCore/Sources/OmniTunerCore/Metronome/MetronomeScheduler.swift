@@ -94,12 +94,14 @@ public final class MetronomeScheduler {
         if state.ramp != config.ramp {
             let wasEnabled = config.ramp.enabled
             config.ramp = state.ramp
-            if isPlaying {
+            // Only switching the ramp on or off restarts it; a new target or bar count applies to
+            // the ramp already under way, from where it has got to.
+            if isPlaying && state.ramp.enabled != wasEnabled {
                 if state.ramp.enabled {
                     // Ramp from the tempo playing now, over the bars still to come.
                     rampStartBpm = 60.0 / spb
                     rampStartBar = barCount + 1
-                } else if wasEnabled {
+                } else {
                     // Back to the set tempo rather than staying wherever the ramp had got to.
                     retempo(config.bpm)
                     rampStartBpm = config.bpm

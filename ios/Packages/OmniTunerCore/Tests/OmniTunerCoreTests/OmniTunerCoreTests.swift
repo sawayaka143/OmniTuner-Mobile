@@ -558,6 +558,23 @@ struct OmniTunerCoreTests {
         #expect(gaps.last.map { abs($0 - 1.0) < 0.01 } == true)
     }
 
+    @Test func schedulerRampEditKeepsItsProgress() {
+        var now = 0.0
+        let scheduler = MetronomeScheduler { now }
+        var state = defaultMetronomeState
+        state.bpm = 60.0
+        state.ramp = TempoRamp(enabled: true, targetBpm: 120.0, bars: 4)
+        scheduler.configure(state)
+        scheduler.start(now: now)
+        // Bars 0-1 at 60 and 75 BPM: 4 s + 3.2 s. Edit the target inside bar 1.
+        _ = runScheduler(scheduler, now: &now, until: 5.0)
+        state.ramp.targetBpm = 140.0
+        scheduler.configure(state)
+        _ = runScheduler(scheduler, now: &now, until: 7.5)
+        // Bar 2 continues the ramp at 2/4 of the way to the new target, not from scratch.
+        #expect(scheduler.getTransport(now: now)?.bpm == 100)
+    }
+
     @Test func schedulerTransportFollowsTheSoundingBar() {
         var now = 0.0
         let scheduler = MetronomeScheduler { now }
