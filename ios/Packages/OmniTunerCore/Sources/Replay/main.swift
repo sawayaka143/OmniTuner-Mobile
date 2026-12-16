@@ -149,9 +149,22 @@ func loadMono(_ url: URL) throws -> (samples: [Float], sampleRate: Double) {
     return (mono, format.sampleRate)
 }
 
+/// A stretch where the app stops listening, as it does while its in-tune chime or a reference
+/// note plays: the input is dropped and the front end starts afresh.
+struct Pause {
+    let startMs: Double
+    let lengthMs: Double
+}
+
 /// Feeds the clip in 10 ms chunks, the app's preferred I/O buffer, so windows land on the
 /// same hop grid as on the phone.
-func replay(samples: [Float], sampleRate: Double, lowestFrequency: Double) -> (frames: [Frame], hopMs: Double) {
+func replay(
+    samples: [Float],
+    sampleRate: Double,
+    lowestFrequency: Double,
+    pauses: [Pause] = [],
+    pauseRestartsEngine: Bool = false
+) -> (frames: [Frame], hopMs: Double) {
     let frontEnd = PitchFrontEnd()
     frontEnd.configure(sampleRate: sampleRate, lowestFrequency: lowestFrequency)
     frontEnd.reset()
@@ -161,10 +174,21 @@ func replay(samples: [Float], sampleRate: Double, lowestFrequency: Double) -> (f
     var frames: [Frame] = []
     var offset = 0
     var buffer = [Float](repeating: 0, count: chunk)
+    var paused = false
     while offset < samples.count {
         let count = min(chunk, samples.count - offset)
         for i in 0..<count { buffer[i] = samples[offset + i] }
         offset += count
+        let ms = Double(offset) / sampleRate * 1000.0
+        if pauses.contains(where: { ms > $0.startMs && ms <= $0.startMs + $0.lengthMs }) {
+            if !paused {
+                paused = true
+                frontEnd.reset()
+                if pauseRestartsEngine { engine.start() }
+            }
+            continue
+        }
+        paused = false
         frontEnd.append(buffer, count: count)
         frontEnd.withNextWindow { window in
             let estimate = engine.process(window: &window, sampleRate: sampleRate, minFrequency: frontEnd.minFrequency)
@@ -245,6 +269,9 @@ usage: omnituner-replay <clip or folder>... [options]
   --debug            print every frame: shown pitch, raw detector reading, tracked reading, level
   --json FILE        write the scores as JSON
   --baseline FILE    compare with earlier scores; exit 1 on any regression
+  --pause MS:LEN     stop listening for LEN ms from MS, as the app does during its chime
+                     (repeatable)
+  --pause-restart    restart the engine at each pause, as the app used to
 """
 
 var paths: [String] = []
@@ -253,6 +280,8 @@ var showTimeline = false
 var showDebug = false
 var jsonOut: String?
 var baselinePath: String?
+var pauses: [Pause] = []
+var pauseRestart = false
 var args = CommandLine.arguments.dropFirst().makeIterator()
 while let arg = args.next() {
     switch arg {
@@ -261,6 +290,11 @@ while let arg = args.next() {
     case "--debug": showDebug = true
     case "--json": jsonOut = args.next()
     case "--baseline": baselinePath = args.next()
+    case "--pause":
+        let parts = (args.next() ?? "").split(separator: ":").compactMap { Double($0) }
+        guard parts.count == 2 else { print(usage); exit(2) }
+        pauses.append(Pause(startMs: parts[0], lengthMs: parts[1]))
+    case "--pause-restart": pauseRestart = true
     case "-h", "--help": print(usage); exit(0)
     default: paths.append(arg)
     }
@@ -291,7 +325,7 @@ for url in clips {
     let exp = expectation(forFileStem: name)
     do {
         let audio = try loadMono(url)
-        let run = replay(samples: audio.samples, sampleRate: audio.sampleRate, lowestFrequency: lowest)
+        let run = replay(samples: audio.samples, sampleRate: audio.sampleRate, lowestFrequency: lowest, pauses: pauses, pauseRestartsEngine: pauseRestart)
         if showTimeline {
             print("\n  \(name)  (\(Int(audio.sampleRate)) Hz)")
             printTimeline(run.frames)
